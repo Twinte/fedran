@@ -1,0 +1,2 @@
+-r requirements-pilot.txt
+pyarrow>=20

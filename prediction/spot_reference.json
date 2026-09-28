@@ -1,0 +1,21 @@
+{
+  "baseline": "SPOT arrival-time bounded-memory adaptation",
+  "paper": "https://doi.org/10.1016/j.patrec.2025.07.018",
+  "author_repository": "https://github.com/wang-xulong/SPOT",
+  "commit": "c3c83f12f39a9f2b0861fd2318fc119854c53dfb",
+  "verified_files": {
+    "func_simCIFAR10/run2.1.py": "acda5b08d75283d5250279db77e03203dd85768be072e8a4b807e775ba0b9ab6",
+    "func_simCIFAR10/util.py": "eb959afc944fb99ddb7cc0398b30cea838a6596238e4267ae3d946cc6c13245c"
+  },
+  "author_code": "run2.1.py stores 1 - new_task_first_loss/basic_loss. util.py records the pre-update loss at batch index 1 and overwrites this value in later epochs.",
+  "implemented_score": "1 - CE(destination minibatch 2, theta after one SGD step on minibatch 1) / CE(source archive, theta at arrival)",
+  "adaptations": [
+    "Evaluate only the first two minibatches contained in the permitted 200-observation arrival batch; never later epochs.",
+    "Use the encountered source archive instead of the full source validation-set loss.",
+    "Use the shared SmallCNN and adaptation SGD rate; source and destination labels keep the same ten-class semantics.",
+    "Use the unnormalized author-code score for the SPOT regression baseline.",
+    "Also save exp(1 - source_archive_loss_after_full_destination_probe/source_archive_loss_before) as spot_archive_score, a distinct diagnostic; it is excluded from fitted predictors."
+  ],
+  "verification": "Scalar loss-ratio and tensor-step checks compare against independent direct SGD calculations; not an end-to-end reproduction of the paper experiments.",
+  "review_date": "2026-09-24"
+}

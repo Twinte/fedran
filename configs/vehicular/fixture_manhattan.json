@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "fixture": {
+    "fcd": "../../../sumo-manhattan/mobility_trace.fcd.xml",
+    "sumocfg": "../../../sumo-manhattan/manhattan.sumocfg",
+    "network": "../../../sumo-manhattan/net.net.xml",
+    "routes": "../../../sumo-manhattan/routes.xml",
+    "rsus": "../../../sumo-manhattan/rsu.add.xml",
+    "traffic_seed": 23423,
+    "sumo_target": "../../.vendor/sumo-1.22.0",
+    "max_gap_s": 1.5,
+    "region_boundary": {
+      "kind": "axis_cut",
+      "axis": "x",
+      "threshold_m": 500.0,
+      "lower": "west",
+      "upper": "east"
+    },
+    "connectivity": {
+      "model": "fixed_rate_coverage_fixture",
+      "radius_m": 250.0,
+      "link_bps": 1000000.0,
+      "rsu_shared_capacity_bps": 2000000.0
+    },
+    "data": {
+      "cifar_data_dir": "../../../ALFadapt/data/cifar-10-batches-py",
+      "vehicle_ids": ["31.0", "37.0", "51.0", "65.0"],
+      "slot_s": 5.0,
+      "samples_per_slot": 8,
+      "seed": 20260925
+    },
+    "learning": {
+      "round_s": 10.0,
+      "compute_latency_s": 1.0,
+      "max_current_examples_per_round": 8,
+      "batch_size": 8,
+      "learning_rate": 0.03,
+      "initialization_seed": 20260925,
+      "methods": {"local": 0.0, "full": 1.0, "partial": 0.3, "partial_replay": 0.3},
+      "replay_capacity": 32,
+      "replay_examples_per_round": 2
+    },
+    "output_dir": "../../artifacts/vehicular/fixture_manhattan"
+  },
+  "main_input_candidates": {
+    "traffic": "LuST with its compatible historical SUMO version, or a justified pinned MoST switch",
+    "data": "BDD100K object-crop classification",
+    "status": "pending simulator version and dataset access verification"
+  }
+}

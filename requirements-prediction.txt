@@ -1,0 +1,2 @@
+-r requirements-pilot.txt
+scipy>=1.11

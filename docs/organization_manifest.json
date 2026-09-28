@@ -1,0 +1,39 @@
+{
+  "date": "2026-09-23",
+  "document_moves": {
+    "README.md": "docs/RESEARCH.md",
+    "PILOT.md": "docs/protocols/pilot.md",
+    "ROBUSTNESS.md": "docs/protocols/robustness.md",
+    "NEXT_EXPERIMENT.md": "docs/protocols/diagnostic.md",
+    "PILOT_RESULTS.md": "docs/results/pilot.md",
+    "ROBUSTNESS_RESULTS.md": "docs/results/robustness.md",
+    "DIAGNOSTIC_RESULTS.md": "docs/results/diagnostic.md",
+    "DIAGNOSTIC.md": "docs/guides/diagnostic.md",
+    "RESEARCH_ARCHIVE_2026-09-22.md": "docs/archive/research_outline_2026-09-22.md"
+  },
+  "archive_sha256": "b10a65bdc2685a0eb0d01dfe24ef0c826934e4232b26fb4ef011bc4a4cabffba",
+  "preserved_executable_files": {
+    "pilot_config.json": "33872954fa641c53a31e5f91cdb4afdbeb7d696427b46c6ea6ee1f1e9a4f0716",
+    "requirements-pilot.txt": "f79af966cf8027a9212597459da639b1b6d972366f68ae25cbef701b105c0103",
+    "robustness_config.json": "69ec5e9d9ba06bc65fbd643ac5977fd06eba4d77e1870070714c8baac75f30dd",
+    "diagnostic_config.json": "c486a0b8c847128a9282f6368811512d12f9c805895b31cc2e060bbcc6e33e5b",
+    "review_diagnostic.py": "dc549a31f8883e1e840ffb56836954118d1147fe3f1a63449f3cfa87986a4c55",
+    "review_robustness.py": "aecebf236f4e44447b1ab2b71f381cd591e68fd453dce00628f0293334160ec2",
+    "pilot/core.py": "d66a431044363ee1f2b2edf4bff9a472822b6920a97c156a5b709011d431891d",
+    "pilot/run.py": "180ae01ac0799d27ee55a92ad070ab299b8a76dd034a9f575a5d6e4a307043e7",
+    "pilot/analyze.py": "00d7a8235eeea784596807726f7f16a6e9aacfb7092e12d29b5bbad5622184fa",
+    "pilot/__init__.py": "6eed492d21a4fa7cc6db92f0d67d15e5b48d82bf1dc9a917faffd593e511e25f",
+    "robustness/core.py": "660497ea79df7ed1199fa86f537f00ace07182dd1398f0386198831f4faa83e0",
+    "robustness/run.py": "eccdb53dd6f7f98793d0e4b92bf6df800b457ac81ecdb6633ce92258057603d8",
+    "robustness/analyze.py": "75b3e3525c13bcf0452520e4b7669156ca9c3e4b467cfdee518e42e45eda03ea",
+    "robustness/__init__.py": "9f9e8b21c2154fb8ad186ca20995092157195be3e1c42781a054802ebd1ffab6",
+    "diagnostic/core.py": "f1d9c9c6712ac439f551a1f708ddfaaf11c089ae21c86b350e32d4459b8562f3",
+    "diagnostic/run.py": "b5f672da19134fc0a63a0439e6743bafb2d2834b4d4e9b3a62ebaeed3223b588",
+    "diagnostic/analyze.py": "bc67769a5e18eaf7d18528f5b9586981ec2e8a903dea9b54d2f4dd98dcb59d9d",
+    "diagnostic/__init__.py": "ef4232a37ac6a434d7a8082c6f14b2d5e21c3873cf5ae50296d63918611ea1ca",
+    "tests/test_pilot.py": "0fdec73dd33e4cadd8964f76a71a8882dbff908b58953abe1b3ccb62f2f90743",
+    "tests/test_diagnostic.py": "38294a9c1a9598d8e78456022b197e45551bb9bc112eda919df340403947204d",
+    "tests/test_robustness.py": "41d0e804b83171c560e360264961b62e8a75ec4cb5041914f75e2477d5e6a16d"
+  },
+  "artifact_policy": "All artifact paths and files preserved; no experiment code/configuration moved or modified."
+}

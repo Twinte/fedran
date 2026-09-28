@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "scenario_url": "https://github.com/lcodeca/MoSTScenario.git",
+  "scenario_commit": "b29b2f65f1096a9c69a601ec62a724815cb4a43f",
+  "scenario_dir": "../../.vendor/MoSTScenario/scenario",
+  "sumo_target": "../../.vendor/sumo-1.14.0",
+  "sumo_version": "1.14.0",
+  "traffic_seed": 42,
+  "smoke_end_s": 14410,
+  "output_dir": "../../artifacts/vehicular/most_candidate",
+  "study_window": null,
+  "driving_data": {
+    "task_candidate": "BDD100K object-crop classification",
+    "available": false
+  },
+  "packet_validation": {
+    "candidate": "Veins 5.3.1 with OMNeT++ 6.1.0 and SUMO 1.14.0",
+    "installed": false
+  }
+}

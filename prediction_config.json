@@ -1,0 +1,108 @@
+{
+  "name": "arrival-prediction-v1",
+  "data_dir": "/home/john/Downloads/NextConference/ALFadapt/data/cifar-10-batches-py",
+  "reference_manifest": "artifacts/robustness/ed68e0f9333c/manifest.json",
+  "output_dir": "artifacts/prediction",
+  "development_seeds": [
+    101,
+    202,
+    303,
+    404,
+    505,
+    606,
+    707,
+    808
+  ],
+  "development_levels": {
+    "noise": [
+      0.04,
+      0.12,
+      0.24
+    ],
+    "blur": [
+      0.6,
+      1.2,
+      2.4
+    ],
+    "label": [
+      0.25,
+      0.5,
+      1
+    ]
+  },
+  "evaluation_levels": {
+    "noise": [
+      0.08,
+      0.18
+    ],
+    "blur": [
+      0.9,
+      1.8
+    ],
+    "label": [
+      0.375,
+      0.75
+    ]
+  },
+  "alphas": [
+    0,
+    0.1,
+    0.3,
+    0.6,
+    1
+  ],
+  "warmup_rounds": 100,
+  "rounds": 30,
+  "horizons": [
+    1,
+    10,
+    30
+  ],
+  "clients_per_region": 10,
+  "samples_per_round": 200,
+  "batch_size": 50,
+  "archive_capacity": 200,
+  "warmup_learning_rate": 0.03,
+  "learning_rate": 0.01,
+  "validation_per_class": 500,
+  "evaluation_per_class": 100,
+  "evaluation_selection_seed": 9242026,
+  "label_target": [
+    0.18,
+    0.18,
+    0.18,
+    0.18,
+    0.18,
+    0.02,
+    0.02,
+    0.02,
+    0.02,
+    0.02
+  ],
+  "ridge_penalties": [
+    0.001,
+    0.01,
+    0.1,
+    1,
+    10,
+    100
+  ],
+  "models": [
+    "P0",
+    "P1",
+    "P2",
+    "P3",
+    "SPOT"
+  ],
+  "precision": {
+    "min_seeds": 12,
+    "max_seeds": 40,
+    "sd_multiplier": 1.5,
+    "half_width_pp": 0.5,
+    "meaningful_gain_pp": 0.5
+  },
+  "evaluation_seed_start": 1001,
+  "eval_batch_size": 500,
+  "device": "cuda",
+  "threads": 4
+}
