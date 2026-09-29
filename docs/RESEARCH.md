@@ -1,6 +1,6 @@
 # Regional Distribution Shift, Adaptation and Forgetting in Mobile Federated Learning
 
-Updated: 2026-09-25.
+Updated: 2026-09-29.
 
 **Current question:** How do the magnitude and type of regional distribution shift affect a moving vehicle's adaptation and retention, and how does regional federated collaboration change those effects?
 
@@ -22,7 +22,7 @@ The completed pilot, robustness, diagnostic and prediction studies provide contr
 |---|---|---|
 | SUMO mobility | Reproducible vehicle positions and regional-transition traces, including dwell times and revisits | Bounded Manhattan fixture exactly reproduced with SUMO 1.22.0; MoST/SUMO 1.14.0 main candidate pinned and smoke-tested; study window pending |
 | Connectivity | A declared communication model turning movement and coverage into contact opportunities, deadlines and successful participation | Fixed-rate RSU integration fixture implemented; packet-level comparison and nominal main model pending |
-| Regional data assignment | Explicit mapping from regions/conditions to learning distributions, with independent data splits and measured distribution differences | Synthetic west/east CIFAR assignment works in the fixture; driving-data regional mapping is pending |
+| Regional data assignment | Explicit mapping from regions/conditions to learning distributions, with independent data splits and measured distribution differences | Synthetic west/east CIFAR assignment works; BDD100K train/val images and Supervisely annotations acquired and audited on 2026-09-29; annotation conversion, pixel transforms and regional mapping pending |
 | Integrated regional learning | Vehicle models and regional collaboration driven by the mobility and connectivity traces; participation affects the actual updates | Four-vehicle CIFAR integration fixture runs local/full/partial/replay incorporation and passes a resume check; driving-data main runner pending |
 | Main experiment and analysis | Vehicle-level arrival degradation, adaptation, retention and return, comparing local learning and regional collaboration under declared mobility/connectivity conditions | Pending on the integrated pipeline |
 

@@ -38,4 +38,20 @@ Artifacts are under [artifacts/vehicular/fixture_manhattan](../../artifacts/vehi
 
 ## Main-run gate
 
-The [fixture preflight report](../../artifacts/vehicular/fixture_manhattan/preflight.json) distinguishes successful SUMO reproduction from M0 readiness. The latter remains false: packet-simulator validation and BDD100K access are missing, and no main MoST time window or driving-data mapping is frozen. A [BDD100K crop index builder](../../vehicular/bdd.py) is tested on synthetic annotations but has not been validated against the real images. The current vehicular.run command implements the bounded fixture only; it does not accept a frozen main-campaign manifest.
+The [fixture preflight report](../../artifacts/vehicular/fixture_manhattan/preflight.json) records the 2026-09-25 state and distinguishes successful SUMO reproduction from M0 readiness. Its missing-data flag predates the acquisition below. Main readiness remains false: packet-simulator validation, annotation conversion, pixel transforms, the main MoST time window and driving-data mapping are pending. A [BDD100K crop index builder](../../vehicular/bdd.py) is tested on synthetic annotations but has not been validated against the acquired Supervisely annotations. The current vehicular.run command implements the bounded fixture only; it does not accept a frozen main-campaign manifest.
+
+## BDD100K acquisition — 2026-09-29
+
+The [Dataset Ninja / Supervisely source](https://github.com/dataset-ninja/bdd100k/blob/main/DOWNLOAD.md) supplied an 8,885,575,680-byte tar archive. The published dataset-tools 0.2.6 command saved an HTML page rather than an archive. Downloading the same provider's published direct archive link using HTTP range requests succeeded. The source URL, response headers, resumable download scripts and [download manifest](../../artifacts/bdd100k_download/download_manifest.json) are retained locally under artifacts/bdd100k_download, which is excluded from Git.
+
+Archive SHA-256: `d0f6e268426f6f860d885c07111a3cf2fb98d9959207977e114621d7645c6c4e`. This records the acquired bytes; no upstream reference checksum was supplied or compared.
+
+The extracted dataset root is `artifacts/bdd100k_download/supervisely/`:
+
+- `train/img/` and `train/ann/`: 70,000 images and matching per-image annotation JSON files.
+- `val/img/` and `val/ann/`: 10,000 images and matching per-image annotation JSON files.
+- `meta.json`, `LICENSE.md` and `README.md`: source metadata and notices.
+
+The archive also contains 20,000 test images and corresponding annotation files; this split was counted but not extracted. The proposed experiment still reserves the annotated official validation split as its held-out test set. The [input audit](../../artifacts/bdd100k_download/audit.json) found no unmatched image/annotation filenames in any split, parsed all extracted annotations, recorded geometry/class/domain counts, and verified 50 JPEG samples from each extracted split. The extracted train/val data occupy approximately 7.2 GiB; the retained archive occupies approximately 8.3 GiB.
+
+This is a Supervisely export with weather, scene and timeofday tags. It includes detection rectangles alongside lane/drivable-area geometry, and uses class names such as person, bike and motor. Equivalence to Detection 2020 annotations has not been established. The existing bdd.py loader requires a list of BDD-format frames with box2d labels, so this copy needs an explicit format adapter and class mapping before building the main crop index. Acquisition is complete; integration and the main experiment are not.

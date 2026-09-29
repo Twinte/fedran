@@ -32,6 +32,7 @@ These are execution checks, not additional research evidence:
 
 - [Vehicular integration fixture](../artifacts/vehicular/fixture_manhattan/): pinned SUMO reproduction, mobility/visit/contact tables, paired CIFAR observations, four learning methods and [audit](../artifacts/vehicular/fixture_manhattan/runs/audit.json). See the [run guide](guides/vehicular.md). This is not the main vehicular experiment.
 - [MoST candidate preflight](../artifacts/vehicular/most_candidate/preflight.json): pinned scenario/SUMO inputs and bounded headless compatibility check; no main study window or learning results.
+- [BDD100K input acquisition](../artifacts/bdd100k_download/): Dataset Ninja / Supervisely archive, extracted train/val images and annotations, [download manifest](../artifacts/bdd100k_download/download_manifest.json) and [input audit](../artifacts/bdd100k_download/audit.json). Dataset files remain local and excluded from Git; format conversion and Detection 2020 equivalence remain unverified. See the [acquisition record](guides/vehicular.md#bdd100k-acquisition--2026-09-29).
 
 - [Pilot smoke runs](../artifacts/smoke/).
 - [Robustness smoke runs](../artifacts/robustness-smoke/).
