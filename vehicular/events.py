@@ -97,6 +97,10 @@ def replay_transfers(contacts: list[Contact], transfers: list[Transfer],
             for transfer_id in rates:
                 if remaining[transfer_id] <= 1e-8:
                     finished[transfer_id] = now
+    return _results(transfers, finished, delivered)
+
+
+def _results(transfers, finished, delivered) -> list[TransferResult]:
     results = []
     for t in transfers:
         completed_at = finished.get(t.transfer_id)
@@ -108,3 +112,69 @@ def replay_transfers(contacts: list[Contact], transfers: list[Transfer],
                                       else delivered[t.transfer_id],
                                       completed_at, status))
     return results
+
+
+def replay_transfers_indexed(contacts: list[Contact], transfers: list[Transfer],
+                             rsu_capacity_bps: dict[str, float]) -> list[TransferResult]:
+    """Same service rule as `replay_transfers`, with contacts indexed by
+    (vehicle, server) and event boundaries restricted to vehicles that have
+    transfers. Intended for city-scale replays; equality with the reference
+    implementation is tested on randomized cases."""
+    if len({t.transfer_id for t in transfers}) != len(transfers):
+        raise ValueError("Duplicate transfer IDs")
+    for t in transfers:
+        if t.bytes_requested < 0 or t.deadline_s <= t.start_s:
+            raise ValueError("Invalid transfer size or time window")
+    wanted = {(t.vehicle, t.server) for t in transfers}
+    index: dict[tuple[str, str], list[Contact]] = {}
+    for c in contacts:
+        if c.end_s <= c.start_s or c.link_bps <= 0:
+            raise ValueError("Invalid contact interval")
+        if c.rsu not in rsu_capacity_bps or rsu_capacity_bps[c.rsu] <= 0:
+            raise ValueError(f"Missing positive capacity for {c.rsu}")
+        if (c.vehicle, c.server) in wanted:
+            index.setdefault((c.vehicle, c.server), []).append(c)
+    boundaries = sorted({time for group in index.values() for c in group
+                         for time in (c.start_s, c.end_s)} |
+                        {time for t in transfers for time in
+                         (t.start_s, t.deadline_s, t.cancel_s) if time is not None})
+    remaining = {t.transfer_id: float(t.bytes_requested) for t in transfers}
+    finished: dict[str, float] = {t.transfer_id: t.start_s for t in transfers
+                                  if t.bytes_requested == 0}
+    delivered = {t.transfer_id: 0.0 for t in transfers}
+    if not boundaries:
+        return []
+    for left, right in zip(boundaries, boundaries[1:]):
+        now = left
+        while now < right - 1e-12:
+            chosen = {}
+            for transfer in transfers:
+                if (transfer.transfer_id in finished
+                        or not transfer.start_s <= now < transfer.deadline_s
+                        or (transfer.cancel_s is not None and now >= transfer.cancel_s)):
+                    continue
+                eligible = [c for c in index.get((transfer.vehicle, transfer.server), ())
+                            if c.start_s <= now < c.end_s]
+                if eligible:
+                    chosen[transfer.transfer_id] = min(
+                        eligible, key=lambda c: (-c.link_bps, c.rsu))
+            if not chosen:
+                break
+            users: dict[str, int] = {}
+            for contact in chosen.values():
+                users[contact.rsu] = users.get(contact.rsu, 0) + 1
+            rates = {tid: min(c.link_bps, rsu_capacity_bps[c.rsu] / users[c.rsu]) / 8
+                     for tid, c in chosen.items()}
+            duration = min(right - now, min(remaining[tid] / rate
+                                            for tid, rate in rates.items()))
+            if duration <= 0:
+                raise RuntimeError("Transfer service made no progress")
+            for tid, rate in rates.items():
+                amount = min(remaining[tid], rate * duration)
+                remaining[tid] -= amount
+                delivered[tid] += amount
+            now += duration
+            for tid in rates:
+                if remaining[tid] <= 1e-8:
+                    finished[tid] = now
+    return _results(transfers, finished, delivered)

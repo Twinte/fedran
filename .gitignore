@@ -3,3 +3,7 @@ __pycache__/
 artifacts/
 *.pyc
 .vendor/
+# Build-time download (docker/veins/build.sh fetches it again)
+docker/veins/wheels/
+# Throwaway analysis scripts
+scratch/

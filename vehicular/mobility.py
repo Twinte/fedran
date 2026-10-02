@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import re
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -14,29 +15,41 @@ import pyarrow.parquet as pq
 from .config import input_path, load_config, save_json, sha256
 
 
-SCHEMA_VERSION = 1
+# v2 adds `vehicle_type` (SUMO vType) so non-client vehicles can be excluded.
+SCHEMA_VERSION = 2
 _VERSION = re.compile(r"SUMO(?: sumo)? Version ([^\s]+)")
 
 
+def _open(path: Path):
+    return gzip.open(path, "rb") if path.suffix == ".gz" else path.open("rb")
+
+
 def trace_version(path: Path) -> str | None:
-    with path.open("r", errors="replace") as stream:
-        header = stream.read(4096)
+    with _open(path) as stream:
+        header = stream.read(4096).decode(errors="replace")
     match = _VERSION.search(header)
     return match.group(1) if match else None
 
 
 def import_fcd(path: Path, output: Path, *, traffic_seed: int, max_gap_s: float = 1.5,
-               batch_size: int = 100_000) -> dict:
+               batch_size: int = 100_000, vehicle_types: set[str] | None = None,
+               time_window: tuple[float, float] | None = None) -> dict:
     """Preserve every sampled position and flag uncertain continuity.
 
     `despawn_observed` means only that an ID is absent at the next FCD tick; it
     does not assert trip termination, which requires SUMO trip/teleport records.
+    Optional `vehicle_types` keeps only those SUMO vTypes; optional
+    `time_window=(start, end)` keeps timesteps with start <= t <= end. A vehicle
+    already present at `start` is flagged `spawn_observed` (window censoring).
     """
     if max_gap_s <= 0:
         raise ValueError("max_gap_s must be positive")
+    if time_window is not None and not time_window[0] < time_window[1]:
+        raise ValueError("time_window must be (start, end) with start < end")
     schema = pa.schema([
         ("schema_version", pa.int16()), ("traffic_seed", pa.int64()),
-        ("vehicle_id", pa.string()), ("time_s", pa.float64()),
+        ("vehicle_id", pa.string()), ("vehicle_type", pa.string()),
+        ("time_s", pa.float64()),
         ("x_m", pa.float64()), ("y_m", pa.float64()),
         ("speed_mps", pa.float64()), ("lane_id", pa.string()),
         ("road_id", pa.string()), ("spawn_observed", pa.bool_()),
@@ -64,10 +77,17 @@ def import_fcd(path: Path, output: Path, *, traffic_seed: int, max_gap_s: float 
             rows.clear()
 
     try:
-        for _, element in ET.iterparse(path, events=("end",)):
+        stream = _open(path)
+        for _, element in ET.iterparse(stream, events=("end",)):
             if element.tag != "timestep":
                 continue
             time_s = float(element.attrib["time"])
+            if time_window is not None and time_s < time_window[0]:
+                element.clear()
+                continue
+            if time_window is not None and time_s > time_window[1]:
+                element.clear()
+                break
             if time_s in seen_times:
                 raise ValueError(f"Duplicate FCD timestep {time_s}")
             if last_time is not None and time_s <= last_time:
@@ -76,6 +96,9 @@ def import_fcd(path: Path, output: Path, *, traffic_seed: int, max_gap_s: float 
             first_time = time_s if first_time is None else first_time
             this_tick: set[str] = set()
             for vehicle in element.findall("vehicle"):
+                if (vehicle_types is not None
+                        and vehicle.attrib.get("type", "") not in vehicle_types):
+                    continue
                 vehicle_id = vehicle.attrib["id"]
                 if vehicle_id in this_tick:
                     raise ValueError(f"Duplicate vehicle {vehicle_id} at {time_s}")
@@ -90,7 +113,9 @@ def import_fcd(path: Path, output: Path, *, traffic_seed: int, max_gap_s: float 
                 road = lane.rsplit("_", 1)[0] if lane else ""
                 pending[vehicle_id] = {
                     "schema_version": SCHEMA_VERSION, "traffic_seed": traffic_seed,
-                    "vehicle_id": vehicle_id, "time_s": time_s,
+                    "vehicle_id": vehicle_id,
+                    "vehicle_type": vehicle.attrib.get("type", ""),
+                    "time_s": time_s,
                     "x_m": float(vehicle.attrib["x"]),
                     "y_m": float(vehicle.attrib["y"]),
                     "speed_mps": float(vehicle.attrib.get("speed", 0.0)),
@@ -116,12 +141,17 @@ def import_fcd(path: Path, output: Path, *, traffic_seed: int, max_gap_s: float 
         flush()
     finally:
         writer.close()
+        if "stream" in locals():
+            stream.close()
     if not counts["positions"]:
         raise ValueError("FCD contains no vehicles")
     return {
         "schema_version": SCHEMA_VERSION, "source": str(path),
         "source_sha256": sha256(path), "source_sumo_version": trace_version(path),
-        "traffic_seed": traffic_seed, "first_time_s": first_time,
+        "traffic_seed": traffic_seed,
+        "vehicle_types": sorted(vehicle_types) if vehicle_types is not None else None,
+        "time_window": list(time_window) if time_window is not None else None,
+        "first_time_s": first_time,
         "last_time_s": last_time, "positions": counts["positions"],
         "gaps": counts["gaps"], "observed_disappearances": counts["disappearances"],
         "observed_reappearances": counts["reappearances"],

@@ -26,7 +26,20 @@ def assign_region(x_m: float, y_m: float, boundary: dict) -> str:
     return boundary["lower"] if coordinate < float(boundary["threshold_m"]) else boundary["upper"]
 
 
-def build_visits(positions: Path, output: Path, *, boundary: dict) -> dict:
+def build_visits(positions: Path, output: Path, *, boundary: dict | None = None,
+                 assigner=None, rule_text: str | None = None,
+                 vehicle_filter=None) -> dict:
+    """Derive visits with either the fixture axis cut (`boundary`) or a
+    declared main-scenario `assigner(row) -> region`. `vehicle_filter(row)`
+    may exclude non-client vehicle types; excluded rows never open visits."""
+    if (boundary is None) == (assigner is None):
+        raise ValueError("Provide exactly one of boundary or assigner")
+    if boundary is not None:
+        assigner = lambda row: assign_region(row["x_m"], row["y_m"], boundary)
+        rule_text = (f"{boundary['axis']}<{boundary['threshold_m']}:"
+                     f"{boundary['lower']};else:{boundary['upper']}")
+    elif not rule_text:
+        raise ValueError("A declared assigner needs a rule_text for provenance")
     schema = pa.schema([
         ("schema_version", pa.int16()), ("traffic_seed", pa.int64()),
         ("vehicle_id", pa.string()), ("trip_segment", pa.int32()),
@@ -42,7 +55,7 @@ def build_visits(positions: Path, output: Path, *, boundary: dict) -> dict:
     visit_counts: Counter[str] = Counter()
     rows: list[dict] = []
     summary = Counter()
-    boundary_rule = f"{boundary['axis']}<{boundary['threshold_m']}:{boundary['lower']};else:{boundary['upper']}"
+    boundary_rule = rule_text
 
     def close(vehicle_id: str, reason: str) -> None:
         state = states.pop(vehicle_id)
@@ -61,9 +74,12 @@ def build_visits(positions: Path, output: Path, *, boundary: dict) -> dict:
 
     for batch in pq.ParquetFile(positions).iter_batches(batch_size=100_000):
         for row in batch.to_pylist():
+            if vehicle_filter is not None and not vehicle_filter(row):
+                summary["filtered_positions"] += 1
+                continue
             vehicle_id = row["vehicle_id"]
             time_s = row["time_s"]
-            region = assign_region(row["x_m"], row["y_m"], boundary)
+            region = assigner(row)
             current = states.get(vehicle_id)
             if current and (row["gap_before"] or row["spawn_observed"]):
                 close(vehicle_id, "gap" if row["gap_before"] else "identity_reappeared")
@@ -104,6 +120,7 @@ def build_visits(positions: Path, output: Path, *, boundary: dict) -> dict:
     return {
         "schema_version": SCHEMA_VERSION, "input_sha256": sha256(positions),
         "boundary": boundary, "boundary_rule": boundary_rule,
+        "filtered_positions": summary["filtered_positions"],
         "visits": summary["visits"], "crossings": summary["crossings"],
         "return_visits": sum(row["return_to_prior_region"] for row in rows),
         "censored_ends": summary["end_trace_end_censored"],

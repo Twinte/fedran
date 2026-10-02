@@ -1,0 +1,428 @@
+"""Main vehicular replay: MoST traces + V2I contacts + BDD regional pools (M3).
+
+One run = one block (pool assignment x training seed) x one configuration.
+Order inside a round of `round_s` seconds starting at s:
+  1. vehicles present at s join (first time) with the warm model of their
+     region (paired across configurations);
+  2. each present vehicle trains its personal model at s + compute on the
+     observations scheduled in (s - round_s, s] (budget, optional replay);
+  3. uploads of the pre-incorporation model start at s + compute and downloads
+     of the server version published before s start at s; both need a
+     declared contact, end by the deadline s + round_s and are cancelled at
+     the vehicle's next region change (ideal links: always complete);
+  4. at the deadline completed downloads are mixed with alpha and completed
+     uploads are aggregated per region (weight = distinct current examples).
+State at time t is the state after the last round ending at or before t.
+Transition outcomes are evaluated for every cohort crossing.
+"""
+
+from __future__ import annotations
+
+import os
+
+# Per-round groups have varying shapes; without expandable segments the CUDA
+# caching allocator fragments and reserves tens of GiB while ~1 GiB is in use.
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+
+import argparse
+import hashlib
+import json
+import math
+import time
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+import pyarrow.parquet as pq
+import torch
+
+from pilot.core import SmallCNN, clone_state, local_updates, normalise
+from robustness.core import Reservoir
+
+from .config import input_path, save_json, sha256
+from .events import Contact, Transfer, replay_transfers_indexed
+from .learning import aggregate, mix_personal, payload_bytes
+from .most import load_main_config
+from .schedule import build_schedule, keyed_seed, region_lookup
+
+REGIONS = ("city street", "residential")
+
+
+def state_hash(state: dict) -> str:
+    digest = hashlib.sha256()
+    for key in sorted(state):
+        digest.update(key.encode())
+        digest.update(state[key].detach().cpu().numpy().tobytes())
+    return digest.hexdigest()
+
+
+def load_pool(pool_dir: Path, name: str, device: str) -> dict:
+    data = np.load(pool_dir / f"{name}.npz")
+    return {"x": normalise(torch.as_tensor(data["images"], device=device, dtype=torch.float32) / 255),
+            "y": torch.as_tensor(data["labels"].astype(np.int64), device=device),
+            "size": len(data["labels"]), "sha256": sha256(pool_dir / f"{name}.npz")}
+
+
+@torch.no_grad()
+def evaluate(model, state, pool: dict, batch: int = 4096) -> dict:
+    correct = torch.zeros(10, device=pool["y"].device)
+    count = torch.zeros(10, device=pool["y"].device)
+    loss = 0.0
+    for start in range(0, len(pool["y"]), batch):
+        x, y = pool["x"][start:start + batch], pool["y"][start:start + batch]
+        logits = torch.func.functional_call(model, state, (x,))
+        loss += float(torch.nn.functional.cross_entropy(logits, y, reduction="sum"))
+        correct.scatter_add_(0, y, (logits.argmax(1) == y).float())
+        count.scatter_add_(0, y, torch.ones_like(y, dtype=torch.float32))
+    present = count > 0
+    return {"accuracy": float(correct.sum() / count.sum()),
+            "macro_accuracy": float((correct[present] / count[present]).mean()),
+            "loss": loss / float(count.sum())}
+
+
+def warm_state(model_seed: int, pool: dict, *, steps: int, batch: int, lr: float,
+               device: str, cache: Path) -> dict:
+    """Centralized warmup of a regional model on its training pool (seeded)."""
+    if cache.is_file():
+        return {k: v.to(device) for k, v in torch.load(cache, map_location=device).items()}
+    torch.manual_seed(model_seed)
+    model = SmallCNN().to(device)
+    optimizer = torch.optim.SGD(model.parameters(), lr=lr)
+    rng = np.random.default_rng(model_seed)
+    model.train()
+    for _ in range(steps):
+        ids = torch.as_tensor(rng.choice(pool["size"], batch, replace=False), device=device)
+        optimizer.zero_grad(set_to_none=True)
+        torch.nn.functional.cross_entropy(model(pool["x"][ids]), pool["y"][ids]).backward()
+        optimizer.step()
+    state = clone_state(model.state_dict(), device="cpu")
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    temporary = cache.with_suffix(f".tmp{np.random.default_rng().integers(1 << 30)}")
+    torch.save(state, temporary)
+    temporary.replace(cache)                      # atomic for concurrent runs
+    return {k: v.to(device) for k, v in state.items()}
+
+
+def prepare_warm(config_file: Path, seeds: list[int]) -> dict:
+    """Create every warm regional model of the campaign before parallel runs."""
+    config, source = load_main_config(config_file)
+    main = config["main"]
+    out_root = input_path(source, config["output_dir"])
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    pool_dir = input_path(source, main["data"]["pool_dir"])
+    domains = sorted({d for a in main["assignments"] for d in a["regions"].values()})
+    warm = main["warmup"]
+    report = {}
+    for domain in domains:
+        pool = load_pool(pool_dir, f"{domain}_train", device)
+        val = load_pool(pool_dir, f"{domain}_val", device)
+        for seed in seeds:
+            cache = out_root / "warm" / f"{domain}_seed{seed}.pt"
+            state = warm_state(keyed_seed(seed, "warm", domain) % 2**31, pool,
+                               steps=int(warm["steps"]), batch=int(warm["batch_size"]),
+                               lr=float(warm["learning_rate"]), device=device, cache=cache)
+            # Validation-split accuracy only (never the held-out test pools).
+            report[f"{domain}_seed{seed}"] = {"validation": evaluate(SmallCNN().to(device), state, val),
+                                              "sha256": sha256(cache)}
+    save_json(out_root / "warm" / "manifest.json", report)
+    return report
+
+
+def run_block(config_file: Path, assignment_name: str, training_seed: int,
+              configuration_name: str, *, max_rounds: int | None = None) -> dict:
+    config, source = load_main_config(config_file)
+    main = config["main"]
+    learn, data = main["learning"], main["data"]
+    out_root = input_path(source, config["output_dir"])
+    inputs = out_root / "inputs"
+    assignment = next(a for a in main["assignments"] if a["name"] == assignment_name)
+    cfg = next(c for c in main["configurations"] if c["name"] == configuration_name)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    # Many runs share the host; unbounded intra-op threads oversubscribe CPUs.
+    torch.set_num_threads(int(os.environ.get("FEDRAN_THREADS", "4")))
+    torch.backends.cudnn.deterministic = True
+    torch.use_deterministic_algorithms(True, warn_only=True)
+
+    # Regional pools: an unchanged-distribution configuration maps both regions
+    # to the city-street domain of the assignment.
+    region_domain = dict(assignment["regions"])
+    if cfg.get("unchanged_distribution"):
+        region_domain = {region: assignment["regions"]["city street"] for region in REGIONS}
+    pool_dir = input_path(source, data["pool_dir"])
+    train_pools = {d: load_pool(pool_dir, f"{d}_train", device) for d in set(region_domain.values())}
+    test_domains = sorted(set(region_domain.values()))
+    test_pools = {d: load_pool(pool_dir, f"{d}_test", device) for d in test_domains}
+
+    visits = [v for v in pq.read_table(inputs / "visits.parquet").to_pylist()
+              if v["region_id"] in REGIONS]
+    cohort = json.loads((inputs / "cohort.json").read_text())["vehicles"]
+    cohort_set = set(cohort)
+    visits = [v for v in visits if v["vehicle_id"] in cohort_set]
+    region_at, visits_by_vehicle = region_lookup(visits)
+    block_seed = keyed_seed(assignment_name, training_seed,
+                            "unchanged" if cfg.get("unchanged_distribution") else "assigned")
+    sched = build_schedule(visits, cohort, {d: p["size"] for d, p in train_pools.items()},
+                           region_domain, slot_s=float(data["slot_s"]),
+                           samples_per_slot=int(data["samples_per_slot"]),
+                           block_seed=block_seed)
+    schedule = sched["schedule"]
+
+    model = SmallCNN().to(device)
+    warm = main["warmup"]
+    warm_states = {region: warm_state(
+        keyed_seed(training_seed, "warm", region_domain[region]) % 2**31,
+        train_pools[region_domain[region]], steps=int(warm["steps"]), batch=int(warm["batch_size"]),
+        lr=float(warm["learning_rate"]), device=device,
+        cache=out_root / "warm" / f"{region_domain[region]}_seed{training_seed}.pt")
+        for region in REGIONS}
+    servers = {region: clone_state(warm_states[region]) for region in REGIONS}
+    versions = {region: 0 for region in REGIONS}
+    published = {region: (0, clone_state(servers[region])) for region in REGIONS}
+    model_bytes = payload_bytes(servers[REGIONS[0]])
+
+    alpha = float(cfg["alpha"])
+    link = cfg["links"]                                    # "ideal" | deployment name
+    contacts_by_start = defaultdict(list)
+    capacity = {}
+    if alpha > 0 and link != "ideal":
+        table = pq.read_table(inputs / f"contacts_{link}.parquet").to_pylist()
+        for row in table:
+            contacts_by_start[math.floor(row["start_s"])].append(
+                Contact(row["vehicle_id"], row["rsu_id"], row["region_server"],
+                        row["start_s"], row["end_s"], row["link_bps"]))
+        capacity = {rsu: float(main["radio"]["rsu_capacity_bps"])
+                    for rsu in {c.rsu for group in contacts_by_start.values() for c in group}}
+
+    uses_replay = bool(cfg.get("replay"))
+    region_code = {region: k for k, region in enumerate(REGIONS)}
+    pool_code = {d: k for k, d in enumerate(sorted(train_pools))}
+    pool_name = {k: d for d, k in pool_code.items()}
+    archives = {}
+
+    # Evaluation times per cohort crossing: departure (crossing) and horizons.
+    horizons = [float(h) for h in main["horizons_s"]]
+    crossings = []
+    eval_times = defaultdict(list)                         # vehicle -> [(t, key)]
+    for v in visits:
+        if v["previous_region"] in REGIONS:
+            key = (v["vehicle_id"], v["visit_id"])
+            crossings.append(v)
+            eval_times[v["vehicle_id"]].append((v["entry_time_s"], (key, "departure")))
+            for h in horizons:
+                eval_times[v["vehicle_id"]].append((v["entry_time_s"] + h, (key, h)))
+    for times in eval_times.values():
+        times.sort(key=lambda item: item[0])
+    snapshots: dict = {}
+    counters = defaultdict(lambda: {"local_updates": 0, "incorporations": 0})
+    update_log: dict = defaultdict(list)                   # vehicle -> [(time, kind)]
+
+    window = main["window"]
+    t0, t1 = float(window["start_s"]), float(window["end_s"])
+    round_s, compute_s = float(learn["round_s"]), float(learn["compute_latency_s"])
+    rounds = int(math.ceil((t1 - t0) / round_s))
+    if max_rounds is not None:
+        rounds = min(rounds, max_rounds)
+    personal: dict[str, dict] = {}
+    lr, batch = float(learn["learning_rate"]), int(learn["batch_size"])
+    budget = int(learn["max_current_examples_per_round"])
+    log = {"uploads_ok": 0, "uploads_failed": 0, "downloads_ok": 0, "downloads_failed": 0,
+           "zero_participant_aggregations": 0, "trained_vehicle_rounds": 0}
+    started = time.time()
+
+    def next_change(vehicle: str, region: str, after: float) -> float | None:
+        for visit in visits_by_vehicle.get(vehicle, ()):
+            if visit["entry_time_s"] > after and visit["region_id"] != region:
+                return visit["entry_time_s"]
+        return None
+
+    for r in range(rounds):
+        start, deadline = t0 + r * round_s, t0 + (r + 1) * round_s
+        present = {}
+        for vehicle in cohort:
+            region = region_at(vehicle, start)
+            if region in REGIONS:
+                present[vehicle] = region
+                if vehicle not in personal:
+                    personal[vehicle] = clone_state(warm_states[region])
+        # --- local training (grouped by example count for vectorization)
+        groups = defaultdict(list)
+        pre_upload = {}
+        for vehicle, region in present.items():
+            s = schedule.get(vehicle)
+            if s is None:
+                continue
+            lo, hi = np.searchsorted(s["time_s"], [start - round_s, start], side="right")
+            available = [(s["pool"][k], int(s["index"][k]), s["region"][k]) for k in range(lo, hi)]
+            replay = []
+            if uses_replay:
+                archive = archives.setdefault(vehicle, Reservoir(
+                    int(learn["replay_capacity"]), keyed_seed(block_seed, "archive", vehicle) % 2**63))
+                candidates = [item for item in archive.items if item[1] != region_code[region]]
+                count = min(int(learn["replay_examples_per_round"]), len(candidates),
+                            max(0, budget - 1), max(0, len(available) - 1))
+                if count:
+                    rng = np.random.default_rng(keyed_seed(block_seed, "replay", vehicle, r))
+                    picks = rng.choice(len(candidates), count, replace=False)
+                    replay = [candidates[int(p)][0] for p in picks]
+            current = available[:budget - len(replay)]
+            examples = ([(pool, idx) for pool, idx, _ in current]
+                        + [(pool_name[code // 10**7], code % 10**7) for code in replay])
+            if uses_replay:
+                for pool, idx, obs_region in available:
+                    archive.observe([pool_code[pool] * 10**7 + idx], region_code[obs_region])
+            if examples:
+                groups[len(examples)].append((vehicle, examples, len({(p, i) for p, i, _ in current})))
+        for n, members in groups.items():
+            xs = torch.stack([torch.stack([train_pools[p]["x"][i] for p, i in ex]) for _, ex, _ in members])
+            ys = torch.stack([torch.stack([train_pools[p]["y"][i] for p, i in ex]) for _, ex, _ in members])
+            updated = local_updates(model, [personal[v] for v, _, _ in members], xs, ys, batch, lr)
+            for (vehicle, _, distinct), state in zip(members, updated):
+                # local_updates returns views into one stacked tensor; copying
+                # releases the stack instead of keeping it alive per vehicle.
+                state = clone_state(state)
+                personal[vehicle] = state
+                counters[vehicle]["local_updates"] += 1
+                update_log[vehicle].append((start + compute_s, "local"))
+                pre_upload[vehicle] = (state, distinct)
+                log["trained_vehicle_rounds"] += 1
+        # --- communication
+        completed_downloads, completed_uploads = [], defaultdict(list)
+        if alpha > 0:
+            transfers, meta = [], {}
+            for vehicle, region in present.items():
+                cancel = next_change(vehicle, region, start)
+                if vehicle in pre_upload and pre_upload[vehicle][1] > 0:
+                    tid = f"{r}:{vehicle}:up"
+                    transfers.append(Transfer(tid, vehicle, region, "upload", model_bytes,
+                                              start + compute_s, deadline, cancel))
+                    meta[tid] = ("up", vehicle, region)
+                if r > 0:
+                    tid = f"{r}:{vehicle}:down"
+                    transfers.append(Transfer(tid, vehicle, region, "download", model_bytes,
+                                              start, deadline, cancel))
+                    meta[tid] = ("down", vehicle, region)
+            if link == "ideal":
+                done = set(meta)
+            else:
+                window_contacts = [c for second in range(int(math.floor(start)) - 1, int(math.ceil(deadline)) + 1)
+                                   for c in contacts_by_start.get(second, ())]
+                results = replay_transfers_indexed(window_contacts, transfers, capacity)
+                done = {res.transfer_id for res in results if res.status == "complete"}
+            for tid, (kind, vehicle, region) in meta.items():
+                ok = tid in done
+                log[f"{'uploads' if kind == 'up' else 'downloads'}_{'ok' if ok else 'failed'}"] += 1
+                if ok and kind == "down":
+                    completed_downloads.append((vehicle, region))
+                if ok and kind == "up":
+                    completed_uploads[region].append(pre_upload[vehicle])
+            for vehicle, region in completed_downloads:
+                personal[vehicle] = mix_personal(personal[vehicle], published[region][1], alpha)
+                counters[vehicle]["incorporations"] += 1
+                update_log[vehicle].append((deadline, "incorporation"))
+            for region in REGIONS:
+                received = completed_uploads.get(region, [])
+                if received:
+                    servers[region] = aggregate([(s, w) for s, w in received], servers[region])
+                    versions[region] += 1
+                else:
+                    log["zero_participant_aggregations"] += 1
+                published[region] = (versions[region], clone_state(servers[region]))
+        if device == "cuda" and r % 50 == 49:
+            torch.cuda.empty_cache()
+        # --- snapshots for evaluation times in [deadline, next deadline)
+        for vehicle in personal:
+            for t, key in eval_times.get(vehicle, ()):
+                if deadline <= t < deadline + round_s and key not in snapshots:
+                    snapshots[key] = clone_state(personal[vehicle], device="cpu")
+                elif r == 0 and t < deadline and key not in snapshots:
+                    snapshots[key] = None                  # before the first state: censored
+    # --- transition outcomes
+    rows = []
+    for v in crossings:
+        key = (v["vehicle_id"], v["visit_id"])
+        src_region, dst_region = v["previous_region"], v["region_id"]
+        # Evaluate on the domains the vehicle actually observes (an unchanged-
+        # distribution control maps both regions to one domain).
+        src_pool = test_pools[region_domain[src_region]]
+        dst_pool = test_pools[region_domain[dst_region]]
+        before = snapshots.get((key, "departure"))
+        row = {"vehicle": v["vehicle_id"], "visit_id": v["visit_id"],
+               "crossing_time_s": v["entry_time_s"], "visit_exit_time_s": v["exit_time_s"],
+               "source_region": src_region, "destination_region": dst_region,
+               "source_domain": region_domain[src_region],
+               "destination_domain": region_domain[dst_region],
+               "return_visit": v["return_to_prior_region"], "visit_end_reason": v["end_reason"]}
+        if before is None:
+            row["status"] = "censored_no_departure_state"
+            rows.append(row)
+            continue
+        state = {k: t.to(device) for k, t in before.items()}
+        b_src, b_dst = evaluate(model, state, src_pool), evaluate(model, state, dst_pool)
+        row.update({"status": "evaluated", "source_before": b_src, "destination_arrival": b_dst})
+        for h in horizons:
+            later = snapshots.get((key, h))
+            end_time = v["entry_time_s"] + h
+            log_v = update_log.get(v["vehicle_id"], [])
+            if later is None:
+                row[f"h{int(h)}"] = {"censored": True}
+                continue
+            state = {k: t.to(device) for k, t in later.items()}
+            a_src, a_dst = evaluate(model, state, src_pool), evaluate(model, state, dst_pool)
+            row[f"h{int(h)}"] = {
+                "censored": False,
+                "still_in_destination": end_time <= v["exit_time_s"],
+                "source_retention_loss_pp": 100 * (b_src["accuracy"] - a_src["accuracy"]),
+                "destination_adaptation_pp": 100 * (a_dst["accuracy"] - b_dst["accuracy"]),
+                "source_after": a_src, "destination_after": a_dst,
+                "local_updates": sum(1 for t, k in log_v if v["entry_time_s"] < t <= end_time and k == "local"),
+                "incorporations": sum(1 for t, k in log_v if v["entry_time_s"] < t <= end_time and k == "incorporation"),
+            }
+        rows.append(row)
+    run_dir = out_root / "runs" / assignment_name / f"seed{training_seed}" / configuration_name
+    run_dir.mkdir(parents=True, exist_ok=True)
+    with (run_dir / "transitions.jsonl").open("w") as stream:
+        for row in rows:
+            stream.write(json.dumps(row, sort_keys=True) + "\n")
+    manifest = {
+        "schema_version": 1, "assignment": assignment, "configuration": cfg,
+        "training_seed": training_seed, "block_seed": block_seed, "rounds": rounds,
+        "config_sha256": sha256(source),
+        "inputs_sha256": {name: sha256(inputs / name) for name in ("visits.parquet", "cohort.json")},
+        "pool_sha256": {d: p["sha256"] for d, p in {**train_pools, **{f"{k}_test": v for k, v in test_pools.items()}}.items()},
+        "schedule_counts": sched["counts"], "model_bytes": model_bytes, "log": log,
+        "server_versions": versions, "crossings": len(crossings),
+        "evaluated": sum(r["status"] == "evaluated" for r in rows),
+        "server_hashes": {region: state_hash(s) for region, s in servers.items()},
+        "wall_clock_s": round(time.time() - started, 1),
+        "transitions_sha256": sha256(run_dir / "transitions.jsonl"),
+    }
+    save_json(run_dir / "manifest.json", manifest)
+    return manifest
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--assignment")
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--configuration")
+    parser.add_argument("--max-rounds", type=int)
+    parser.add_argument("--prepare-warm", type=int, nargs="+", metavar="SEED",
+                        help="only build warm regional models for these seeds")
+    args = parser.parse_args()
+    if args.prepare_warm:
+        report = prepare_warm(args.config, args.prepare_warm)
+        for key, item in sorted(report.items()):
+            print(f"{key:24s} val acc={item['validation']['accuracy']:.3f} "
+                  f"macro={item['validation']['macro_accuracy']:.3f}")
+        return
+    if args.assignment is None or args.seed is None or args.configuration is None:
+        parser.error("--assignment, --seed and --configuration are required for a run")
+    manifest = run_block(args.config, args.assignment, args.seed, args.configuration,
+                         max_rounds=args.max_rounds)
+    print(json.dumps({k: manifest[k] for k in ("rounds", "crossings", "evaluated", "log",
+                                               "server_versions", "wall_clock_s")}, indent=1))
+
+
+if __name__ == "__main__":
+    main()

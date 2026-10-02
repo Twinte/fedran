@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "status": "draft pools for the main vehicular arm; selection uses index metadata and a keyed seed only",
+  "index": "../../artifacts/vehicular/main_most/bdd/crop_index.parquet",
+  "output_dir": "../../artifacts/vehicular/main_most/bdd/pools",
+  "seed": 20261002,
+  "size": 32,
+  "context": 0.1,
+  "workers": 48,
+  "classes": ["pedestrian", "rider", "car", "truck", "bus", "train",
+              "motorcycle", "bicycle", "traffic light", "traffic sign"],
+  "pools": [
+    {"name": "city_day_train",   "split": "train",      "where": {"scene": "city street", "timeofday": "daytime"},   "max_crops": 30000},
+    {"name": "city_night_train", "split": "train",      "where": {"scene": "city street", "timeofday": "night"},     "max_crops": 30000},
+    {"name": "city_dusk_train",  "split": "train",      "where": {"scene": "city street", "timeofday": "dawn/dusk"}, "max_crops": 30000},
+    {"name": "res_day_train",    "split": "train",      "where": {"scene": "residential", "timeofday": "daytime"},   "max_crops": 30000},
+    {"name": "res_night_train",  "split": "train",      "where": {"scene": "residential", "timeofday": "night"},     "max_crops": 30000},
+    {"name": "res_dusk_train",   "split": "train",      "where": {"scene": "residential", "timeofday": "dawn/dusk"}, "max_crops": 30000},
+    {"name": "city_day_val",     "split": "validation", "where": {"scene": "city street", "timeofday": "daytime"},   "max_crops": 3000},
+    {"name": "city_night_val",   "split": "validation", "where": {"scene": "city street", "timeofday": "night"},     "max_crops": 3000},
+    {"name": "city_dusk_val",    "split": "validation", "where": {"scene": "city street", "timeofday": "dawn/dusk"}, "max_crops": 3000},
+    {"name": "res_day_val",      "split": "validation", "where": {"scene": "residential", "timeofday": "daytime"},   "max_crops": 3000},
+    {"name": "res_night_val",    "split": "validation", "where": {"scene": "residential", "timeofday": "night"},     "max_crops": 3000},
+    {"name": "res_dusk_val",     "split": "validation", "where": {"scene": "residential", "timeofday": "dawn/dusk"}, "max_crops": 3000},
+    {"name": "city_day_test",    "split": "test",       "where": {"scene": "city street", "timeofday": "daytime"},   "max_crops": 3000},
+    {"name": "city_night_test",  "split": "test",       "where": {"scene": "city street", "timeofday": "night"},     "max_crops": 3000},
+    {"name": "city_dusk_test",   "split": "test",       "where": {"scene": "city street", "timeofday": "dawn/dusk"}, "max_crops": 3000},
+    {"name": "res_day_test",     "split": "test",       "where": {"scene": "residential", "timeofday": "daytime"},   "max_crops": 3000},
+    {"name": "res_night_test",   "split": "test",       "where": {"scene": "residential", "timeofday": "night"},     "max_crops": 3000},
+    {"name": "res_dusk_test",    "split": "test",       "where": {"scene": "residential", "timeofday": "dawn/dusk"}, "max_crops": 3000}
+  ]
+}

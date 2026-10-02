@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- fedran M4: deterministic path loss equal to TR 38.901 UMi-Street Canyon LOS.
+     Veins SimplePathlossModel: PL = 20 log10(4 pi / lambda) + 10 alpha log10(d3D);
+     alpha = 2.1 gives 47.86 + 21 log10(d3D) dB at 5.89 GHz, versus the analytical
+     32.4 + 21 log10(d3D) + 20 log10(5.9) = 47.82 + 21 log10(d3D) dB.
+     No shadowing / obstacle models on either side. -->
+<root>
+    <AnalogueModels>
+        <AnalogueModel type="SimplePathlossModel" thresholding="true">
+            <parameter name="alpha" type="double" value="2.1"/>
+        </AnalogueModel>
+    </AnalogueModels>
+    <Decider type="Decider80211p">
+        <parameter name="centerFrequency" type="double" value="5.890e9"/>
+    </Decider>
+</root>
