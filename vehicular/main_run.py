@@ -75,27 +75,77 @@ def evaluate(model, state, pool: dict, batch: int = 4096) -> dict:
         correct.scatter_add_(0, y, (logits.argmax(1) == y).float())
         count.scatter_add_(0, y, torch.ones_like(y, dtype=torch.float32))
     present = count > 0
+    # Per-class counts let the analysis use a declared class subset: several
+    # BDD classes have 0-3 examples in a 3,000-crop pool.
     return {"accuracy": float(correct.sum() / count.sum()),
             "macro_accuracy": float((correct[present] / count[present]).mean()),
-            "loss": loss / float(count.sum())}
+            "loss": loss / float(count.sum()),
+            "class_correct": [int(c) for c in correct.tolist()],
+            "class_count": [int(c) for c in count.tolist()]}
 
 
-def warm_state(model_seed: int, pool: dict, *, steps: int, batch: int, lr: float,
-               device: str, cache: Path) -> dict:
-    """Centralized warmup of a regional model on its training pool (seeded)."""
-    if cache.is_file():
-        return {k: v.to(device) for k, v in torch.load(cache, map_location=device).items()}
+def prior_logit_bias(pool_dir: Path, domains, device: str) -> torch.Tensor:
+    """Log class prior of the pooled training pools (+1 smoothing); a campaign constant."""
+    counts = sum(np.bincount(np.load(pool_dir / f"{d}_train.npz")["labels"], minlength=10)
+                 for d in sorted(domains)) + 1
+    return torch.as_tensor(np.log(counts / counts.sum()), dtype=torch.float32, device=device)
+
+
+def local_logit_bias(main: dict, pool_dir: Path, device: str):
+    """None for plain cross-entropy; the prior bias for learning.loss = logit_adjusted."""
+    kind = main["learning"].get("loss", "ce")
+    if kind == "ce":
+        return None
+    if kind != "logit_adjusted":
+        raise ValueError(f"unknown local loss {kind}")
+    return prior_logit_bias(pool_dir, {d for a in main["assignments"] for d in a["regions"].values()}, device)
+
+
+def warm_cache(out_root: Path, domain: str, seed: int, warm: dict) -> Path:
+    """Warm-model cache keyed by every warmup hyperparameter, not only the seed."""
+    tag = keyed_seed(int(warm["steps"]), int(warm["batch_size"]), float(warm["learning_rate"]),
+                     warm.get("sampler", "uniform")) % 16**8
+    return out_root / "warm" / f"{domain}_seed{seed}_{tag:08x}.pt"
+
+
+def draw_batch(rng, pool: dict, batch: int, sampler: str) -> np.ndarray:
+    """uniform: the original draw; sqrt: class probability proportional to sqrt(count)."""
+    if sampler == "uniform":
+        return rng.choice(pool["size"], batch, replace=False)
+    if sampler == "sqrt":
+        if "sqrt_p" not in pool:
+            labels = pool["y"].cpu().numpy()
+            weight = 1.0 / np.sqrt(np.bincount(labels, minlength=10)[labels])
+            pool["sqrt_p"] = weight / weight.sum()
+        return rng.choice(pool["size"], batch, replace=True, p=pool["sqrt_p"])
+    raise ValueError(f"unknown sampler {sampler}")
+
+
+def train_warm(model_seed: int, pool: dict, *, steps: int, batch: int, lr: float, device: str,
+               sampler: str = "uniform", checkpoints=(), on_checkpoint=None) -> dict:
+    """Centralized seeded warmup; a shorter run equals a checkpoint of a longer one."""
     torch.manual_seed(model_seed)
     model = SmallCNN().to(device)
     optimizer = torch.optim.SGD(model.parameters(), lr=lr)
     rng = np.random.default_rng(model_seed)
     model.train()
-    for _ in range(steps):
-        ids = torch.as_tensor(rng.choice(pool["size"], batch, replace=False), device=device)
+    for step in range(1, steps + 1):
+        ids = torch.as_tensor(draw_batch(rng, pool, batch, sampler), device=device)
         optimizer.zero_grad(set_to_none=True)
         torch.nn.functional.cross_entropy(model(pool["x"][ids]), pool["y"][ids]).backward()
         optimizer.step()
-    state = clone_state(model.state_dict(), device="cpu")
+        if step in checkpoints and on_checkpoint is not None:
+            on_checkpoint(step, model.state_dict())
+    return model.state_dict()
+
+
+def warm_state(model_seed: int, pool: dict, *, steps: int, batch: int, lr: float,
+               device: str, cache: Path, sampler: str = "uniform") -> dict:
+    """Centralized warmup of a regional model on its training pool (seeded)."""
+    if cache.is_file():
+        return {k: v.to(device) for k, v in torch.load(cache, map_location=device).items()}
+    state = clone_state(train_warm(model_seed, pool, steps=steps, batch=batch, lr=lr,
+                                   device=device, sampler=sampler), device="cpu")
     cache.parent.mkdir(parents=True, exist_ok=True)
     temporary = cache.with_suffix(f".tmp{np.random.default_rng().integers(1 << 30)}")
     torch.save(state, temporary)
@@ -117,19 +167,26 @@ def prepare_warm(config_file: Path, seeds: list[int]) -> dict:
         pool = load_pool(pool_dir, f"{domain}_train", device)
         val = load_pool(pool_dir, f"{domain}_val", device)
         for seed in seeds:
-            cache = out_root / "warm" / f"{domain}_seed{seed}.pt"
+            cache = warm_cache(out_root, domain, seed, warm)
             state = warm_state(keyed_seed(seed, "warm", domain) % 2**31, pool,
                                steps=int(warm["steps"]), batch=int(warm["batch_size"]),
-                               lr=float(warm["learning_rate"]), device=device, cache=cache)
+                               lr=float(warm["learning_rate"]), device=device, cache=cache,
+                               sampler=warm.get("sampler", "uniform"))
             # Validation-split accuracy only (never the held-out test pools).
             report[f"{domain}_seed{seed}"] = {"validation": evaluate(SmallCNN().to(device), state, val),
                                               "sha256": sha256(cache)}
-    save_json(out_root / "warm" / "manifest.json", report)
+    manifest_file = out_root / "warm" / "manifest.json"
+    previous = json.loads(manifest_file.read_text()) if manifest_file.is_file() else {}
+    tag = warm_cache(out_root, "", 0, warm).stem.rsplit("_", 1)[1]
+    previous[tag] = {"warmup": warm, "models": report}
+    save_json(manifest_file, previous)
     return report
 
 
 def run_block(config_file: Path, assignment_name: str, training_seed: int,
-              configuration_name: str, *, max_rounds: int | None = None) -> dict:
+              configuration_name: str, *, max_rounds: int | None = None,
+              eval_split: str = "test", run_tag: str | None = None) -> dict:
+    """eval_split="val" with a run_tag gives readiness runs that never touch test pools."""
     config, source = load_main_config(config_file)
     main = config["main"]
     learn, data = main["learning"], main["data"]
@@ -151,7 +208,9 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
     pool_dir = input_path(source, data["pool_dir"])
     train_pools = {d: load_pool(pool_dir, f"{d}_train", device) for d in set(region_domain.values())}
     test_domains = sorted(set(region_domain.values()))
-    test_pools = {d: load_pool(pool_dir, f"{d}_test", device) for d in test_domains}
+    if eval_split not in ("test", "val") or (eval_split == "val") != (run_tag is not None):
+        raise ValueError("validation-split runs need a run_tag, test-split runs must not have one")
+    test_pools = {d: load_pool(pool_dir, f"{d}_{eval_split}", device) for d in test_domains}
 
     visits = [v for v in pq.read_table(inputs / "visits.parquet").to_pylist()
               if v["region_id"] in REGIONS]
@@ -173,7 +232,8 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
         keyed_seed(training_seed, "warm", region_domain[region]) % 2**31,
         train_pools[region_domain[region]], steps=int(warm["steps"]), batch=int(warm["batch_size"]),
         lr=float(warm["learning_rate"]), device=device,
-        cache=out_root / "warm" / f"{region_domain[region]}_seed{training_seed}.pt")
+        cache=warm_cache(out_root, region_domain[region], training_seed, warm),
+        sampler=warm.get("sampler", "uniform"))
         for region in REGIONS}
     servers = {region: clone_state(warm_states[region]) for region in REGIONS}
     versions = {region: 0 for region in REGIONS}
@@ -224,6 +284,7 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
         rounds = min(rounds, max_rounds)
     personal: dict[str, dict] = {}
     lr, batch = float(learn["learning_rate"]), int(learn["batch_size"])
+    logit_bias = local_logit_bias(main, pool_dir, device)
     budget = int(learn["max_current_examples_per_round"])
     log = {"uploads_ok": 0, "uploads_failed": 0, "downloads_ok": 0, "downloads_failed": 0,
            "zero_participant_aggregations": 0, "trained_vehicle_rounds": 0}
@@ -275,7 +336,8 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
         for n, members in groups.items():
             xs = torch.stack([torch.stack([train_pools[p]["x"][i] for p, i in ex]) for _, ex, _ in members])
             ys = torch.stack([torch.stack([train_pools[p]["y"][i] for p, i in ex]) for _, ex, _ in members])
-            updated = local_updates(model, [personal[v] for v, _, _ in members], xs, ys, batch, lr)
+            updated = local_updates(model, [personal[v] for v, _, _ in members], xs, ys, batch, lr,
+                                    logit_bias=logit_bias)
             for (vehicle, _, distinct), state in zip(members, updated):
                 # local_updates returns views into one stacked tensor; copying
                 # releases the stack instead of keeping it alive per vehicle.
@@ -378,7 +440,7 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 "incorporations": sum(1 for t, k in log_v if v["entry_time_s"] < t <= end_time and k == "incorporation"),
             }
         rows.append(row)
-    run_dir = out_root / "runs" / assignment_name / f"seed{training_seed}" / configuration_name
+    run_dir = out_root / ("runs" if run_tag is None else f"runs_{run_tag}") / assignment_name / f"seed{training_seed}" / configuration_name
     run_dir.mkdir(parents=True, exist_ok=True)
     with (run_dir / "transitions.jsonl").open("w") as stream:
         for row in rows:
@@ -386,6 +448,7 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
     manifest = {
         "schema_version": 1, "assignment": assignment, "configuration": cfg,
         "training_seed": training_seed, "block_seed": block_seed, "rounds": rounds,
+        "eval_split": eval_split,
         "config_sha256": sha256(source),
         "inputs_sha256": {name: sha256(inputs / name) for name in ("visits.parquet", "cohort.json")},
         "pool_sha256": {d: p["sha256"] for d, p in {**train_pools, **{f"{k}_test": v for k, v in test_pools.items()}}.items()},
@@ -407,6 +470,8 @@ def main() -> None:
     parser.add_argument("--seed", type=int)
     parser.add_argument("--configuration")
     parser.add_argument("--max-rounds", type=int)
+    parser.add_argument("--eval-split", choices=("test", "val"), default="test")
+    parser.add_argument("--run-tag", help="required with --eval-split val; writes runs_<tag>/")
     parser.add_argument("--prepare-warm", type=int, nargs="+", metavar="SEED",
                         help="only build warm regional models for these seeds")
     args = parser.parse_args()
@@ -419,7 +484,8 @@ def main() -> None:
     if args.assignment is None or args.seed is None or args.configuration is None:
         parser.error("--assignment, --seed and --configuration are required for a run")
     manifest = run_block(args.config, args.assignment, args.seed, args.configuration,
-                         max_rounds=args.max_rounds)
+                         max_rounds=args.max_rounds, eval_split=args.eval_split,
+                         run_tag=args.run_tag)
     print(json.dumps({k: manifest[k] for k in ("rounds", "crossings", "evaluated", "log",
                                                "server_versions", "wall_clock_s")}, indent=1))
 

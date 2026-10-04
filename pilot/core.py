@@ -148,16 +148,21 @@ def mean_state(states):
     return {key: torch.stack([state[key] for state in states]).mean(0) for key in states[0]}
 
 
-def local_updates(model, states, xs, ys, batch_size, learning_rate):
+def local_updates(model, states, xs, ys, batch_size, learning_rate, logit_bias=None):
     """Vectorized independent clients, exactly ordinary SGD with no momentum.
 
     No persistent optimizer state, dropout or BatchNorm buffers are hidden in a
     region crossing. Each client takes the same number of minibatch updates.
+    `logit_bias` (log class prior) gives the logit-adjusted loss; prediction
+    still uses the raw logits.
     """
     params = stack_states(states)
 
     def loss(p, x, y):
-        return nn.functional.cross_entropy(functional_call(model, p, (x,)), y)
+        logits = functional_call(model, p, (x,))
+        if logit_bias is not None:
+            logits = logits + logit_bias
+        return nn.functional.cross_entropy(logits, y)
 
     gradient = vmap(grad(loss), in_dims=(0, 0, 0))
     for start in range(0, xs.shape[1], batch_size):

@@ -1,6 +1,6 @@
 # Vehicular build — status and decision log
 
-Last updated: 2026-10-02 (session with Claude). Keep this file current; it is the single place to resume from.
+Last updated: 2026-10-03 (session with Claude). Keep this file current; it is the single place to resume from.
 
 ## 1. Research question and scope (author)
 
@@ -12,7 +12,7 @@ Last updated: 2026-10-02 (session with Claude). Keep this file current; it is th
 
 | What | Where |
 |---|---|
-| Repository | galactus `~/ResearchFL/fedran` (git HEAD 07df932 + **uncommitted** work of this session; remote github.com/Twinte/fedran) |
+| Repository | galactus `~/ResearchFL/fedran` (git HEAD 1243863, local only — not pushed; 2026-10-03 config/status changes uncommitted; remote github.com/Twinte/fedran) |
 | Conda env | `fedran` (Python 3.13, torch 2.14.1+cu130) — `~/miniconda3/envs/fedran/bin/python` |
 | Original archive | `~/fedran.zip` (16.5 GB; can be deleted once the author confirms) |
 | Older code | `~/ResearchFL/fedmob` (κ-era framework, GitHub Twinte/fedmob), `~/ResearchFL/Similaridade` |
@@ -25,27 +25,43 @@ Last updated: 2026-10-02 (session with Claude). Keep this file current; it is th
 2. Severity range via **per-block assignment of BDD domains** (scene × time of day) to the two regions: 9 assignments (`cDay_rDay` … `cNight_rNight`).
 3. Input/model: **32×32 crops + existing SmallCNN** (10 BDD categories).
 4. Packet-level validation: **option C — link-level calibration** (single RSU, street segment, 1–20 cars) instead of city-scale comparison (see §7).
+5. (2026-10-03) **Calibrated radio adopted** for the main campaign: `radio.params = {"rate_model": "mcs", "mac_overhead_s": 0.0003}`, `rsu_capacity_bps = 11e6` in all three traffic configs. Stochastic LOS + shadowing of the UMi model kept (the calibration fitted only the rate mapping).
 
 ## 4. Built and verified (main arm, M0–M4)
 
-Guide with all commands: `docs/guides/vehicular_main.md`. Tests: **60 pass** (`python -m pytest tests`).
+Guide with all commands: `docs/guides/vehicular_main.md`. Tests: **61 pass** (`python -m pytest tests`).
 
-- **Traffic:** MoST b29b2f6, SUMO 1.14.0 (`.vendor/sumo-1.14.0`, reinstalled for galactus), seed 42, 04:00–14:00 run; window 07:00–09:00. Replicate seeds 43, 44 simulated to 09:05 (`configs/vehicular/main_most_traffic{43,44}.json`, outputs `artifacts/vehicular/main_most_traffic{43,44}/traffic`) — **not yet prepared** (run `prepare_main` with those configs).
+- **Traffic:** MoST b29b2f6, SUMO 1.14.0 (`.vendor/sumo-1.14.0`, reinstalled for galactus), seed 42, 04:00–14:00 run; window 07:00–09:00. Replicate seeds 43, 44 simulated to 09:05 (`configs/vehicular/main_most_traffic{43,44}.json`, outputs `artifacts/vehicular/main_most_traffic{43,44}/traffic`) — prepared 2026-10-03 (see below).
 - **BDD100K:** Supervisely export converted (`vehicular/bdd_supervisely.py`; session-prefix grouping; 1 overlapping session dropped). Crop index 1,422,649 crops. Pools: 6 domains × train/val/test in `artifacts/vehicular/main_most/bdd/pools` (`configs/vehicular/bdd_pools.json`).
 - **Domain distances** (`vehicular/domains.py`, `bdd/domain_distances.json`): cross-region pairs ResNet-18 MMD 0.054–0.29 with label TV 0.20–0.28; noise floor ≈ 0.02–0.03.
 - **Inputs** (`vehicular/prepare_main.py`, `artifacts/vehicular/main_most/inputs`): 12,217 eligible cars, cohort 1,000 (keyed hash), 2,169 crossings; RSUs nominal 300 m (282) and sparse 600 m (93); contacts with TR 38.901 UMi model (`vehicular/radio.py`).
 - **Runner** (`vehicular/main_run.py`): 8 configurations of plan §5; warm models via `--prepare-warm 1 2 3` (validation acc 0.81–0.94, **macro acc only 0.32–0.43**).
 - **M4 engineering check:** block `cDay_rNight` seed 1, all 8 configs: 2,104/2,110 crossings evaluated; paired eligible counts identical; no NaN; transfer completion ideal 100 %, nominal 60 %/66 %, sparse 19 %/22 %; determinism verified. **Only counts were inspected — no effect sizes (keep it so until the freeze).**
+- **Re-prepared with the calibrated radio (2026-10-03)**, Shannon-era inputs/runs kept in `artifacts/vehicular/main_most/_shannon_baseline/`:
+  - Seeds 42 / 43 / 44 all prepared: eligible 12,217 / 12,225 / 12,215; cohort 1,000; crossings in cohort 2,169 / 2,133 / 2,147; RSUs 282 / 93. Seeds 43/44 `warm/` is a symlink to `main_most/warm` (warm models depend on BDD pools + training seed only).
+  - Covered vehicle-seconds (seed 42): nominal 3.69 M → 2.95 M (−20 %), sparse 2.02 M → 1.25 M (−38 %).
+  - M4 recheck, `cDay_rNight` seed 1, all 8 configs (4 in parallel on GPU 1, ~25 min): 2,104/2,110 evaluated everywhere; transfer completion up/down nominal 0.50/0.55 (was 0.60/0.66), sparse 0.17/0.18 (was 0.19/0.22), ideal 1.00. `local`, `full_ideal`, `unchanged_local` reproduce the baseline bit for bit (transitions and server hashes). **Counts only — no effect sizes inspected.** Script: `scratch/m4_mcs.sh`.
 - Fixed during M4: GPU allocator fragmentation (expandable segments), stacked-view retention, CPU oversubscription (`FEDRAN_THREADS`, default 4).
 
-## 5. Freeze decisions still open (author) before the main campaign (M5)
+## 5. Freeze decisions (author, 2026-10-03: "go with the recommendations")
 
-1. Primary metric: macro accuracy (recommended) vs accuracy.
-2. Primary horizon: 30 / 60 / 120 s (60 s suggested).
-3. Warm-up budget and learning rate — tune on validation pools only.
-4. Pre-declared severity analysis (e.g. block-level retention loss ~ ResNet MMD + label TV, replication = traffic seed × training seed).
-5. Training seeds per assignment (9 assignments × 3 traffic seeds × N × 8 configs).
-6. Accept "deterministic re-run" instead of save/resume.
+1. Primary metric: **supported-class macro accuracy** — macro over classes with ≥ 15 examples in every val and test pool = {pedestrian, car, truck, traffic light, traffic sign} (classes 0, 2, 3, 8, 9). Plain macro is dominated by classes with 0–3 test examples; plain accuracy hides majority-class collapse.
+2. Primary horizon **60 s**; 30 and 120 s secondary.
+3. Warm-up and local learning tuned on validation pools only (readiness, below).
+4. Severity analysis: block-level outcome (drift config − paired unchanged-distribution control) ~ ResNet MMD of the assignment, with destination-domain difficulty as covariate; replication = traffic seed × training seed. Exact formula goes into the frozen plan file (to write after readiness).
+5. Training seeds: 3 provisional — final number from the readiness MDE (no outcome-dependent extensions).
+6. Deterministic re-run accepted instead of save/resume.
+Campaign cost correction: 648 runs ≈ 34 h on GPU 1 (4 parallel), not 13 h.
+
+### 5.1 Readiness check (2026-10-03; `vehicular/readiness.py`, outputs `artifacts/vehicular/readiness/`)
+
+Validation pools only; runs with `--eval-split val --run-tag readiness` (→ `runs_readiness/`); variance step prints only SDs, never means. Selection rules are declared in the module docstring.
+- **Warm grid** (seed 101; steps 3k/6k/12k × lr 0.01/0.03/0.1 × sampler uniform/sqrt): selected **3000 steps, lr 0.03, sqrt sampler** (mean supported macro 0.727; range 0.64–0.73). Written to all three configs (`warmup.sampler` new; warm cache now keyed by hyperparameters).
+- **Adaptation grid v1** (plain CE, lr 0.01–0.3): every setting *lost* 12–45 pp at 60 s → chain stopped before the runs.
+- **Adaptation grid v2** (CE vs **logit-adjusted CE** with the pooled training prior, lr 0.001–0.1): lr ≥ 0.01 still destroys models (1 SGD step on 8 examples is too noisy); best = **logit_adjusted, lr 0.001**: +0.8 / +1.4 / +2.0 pp at 30 / 60 / 120 s (stream SD ≈ 1 pp) vs a mean domain gap of 7.3 pp. Gate (< 2 pp at 60 s) fired; **author decided to proceed** with these settings. Interpretation: at 8 labeled examples per 10 s, vehicles cannot adapt alone within a minute; model change comes from incorporation. Local-only configs will show near-zero change — report as a finding.
+- **Design (metadata only):** corr(ResNet MMD, destination difficulty) = 0.11 (VIF 1.01); corr(MMD, label TV) = 0.17 → distance and difficulty are separable.
+- **Variance runs:** 3 assignments (cDay_rDay 0.054, cNight_rNight 0.111, cDay_rNight 0.26) × traffic 42/43 × seeds 101–103 × {full_nominal, unchanged_full_nominal} = 36 runs, all OK (2026-10-03 17:17–19:16). Blinded result (SDs only): block-level training-seed SD 1.0–1.5 pp (drift − control); assignment × traffic SD estimated 0 (2 traffic seeds, fragile). Detectable effect across the MMD span with 3 / 5 / 8 seeds: arrival gap 1.41 / 1.09 / 0.86 pp, retention 1.07 / 0.83 / 0.65, adaptation 1.47 / 1.14 / 0.90 (+3 % with difficulty covariate). Paired process identical (5.84 local updates, 3.75 incorporations per vehicle by 60 s; 15 of ~2,070 crossings censored per block). → 3 training seeds recommended.
+- **Frozen plan draft:** `docs/protocols/main_freeze.md` (copy `Projetos/fedran_main_freeze_DRAFT.md`), awaiting author review; then write + test `vehicular/freeze_analysis.py` on synthetic data, commit both, rebuild warm seeds 1–3, run the 648-run campaign.
 
 ## 6. Veins / OMNeT++ (packet level)
 
@@ -82,7 +98,7 @@ Findings so far (calibration data, not blinded):
 - **Calibration done (2026-10-02)** — `python -m vehicular.linklevel fit` → `artifacts/vehicular/linklevel/linklevel_fit.json`. New `rate_model="mcs"` in `radio.py` (802.11p MCS at received power x MAC efficiency T_data/(T_data+overhead)); overhead fitted on E1, RSU capacity on E2, E3 held out:
   - Fitted: **mac_overhead_s = 0.30 ms** (≈ theoretical preamble+ACK+backoff), **RSU capacity = 11 Mb/s**.
   - Typical latency error factor (exp mean |log ratio|), baseline Shannon vs calibrated MCS: E1 2.16x → **1.39x**; E2 1.22x → **1.20x**; **E3 holdout 2.20x → 1.36x**; E3 completion agreement 86 % → **89 %**. E1/E2 completion agreement 100 % both.
-  - **Pending author decision:** adopt `rate_model="mcs"`, `mac_overhead_s=3e-4`, RSU capacity 11 Mb/s for the main campaign (then re-run `prepare_main` contacts and the M4 block counts before the freeze). Residual limits to report: deterministic LOS geometry only, single RSU, no shadowing; edge-of-coverage rates (600–700 m) remain the largest error.
+  - **Adopted 2026-10-03** (`rate_model="mcs"`, `mac_overhead_s=3e-4`, RSU capacity 11 Mb/s); `prepare_main` and the M4 block counts re-run (see §4). Residual limits to report: deterministic LOS geometry only, single RSU, no shadowing; edge-of-coverage rates (600–700 m) remain the largest error.
 - (done) add an `mcs` rate model to `radio.py` (rate = 802.11p MCS rate at received power x efficiency, range set by the −85 dBm sensitivity), fit efficiency on E1, check residual error on E2/E3, then decide with the author whether the main campaign adopts it (requires re-running `prepare_main` contacts before the freeze).
 - (superseded) credit-based flow control in the transfer app (queue a fragment only when the MAC signals `sigSentPacket`, window W ~ 4, bounded queue as safety) so that latency is MAC/contention-limited; rerun the 17 cases; then fit the analytical rate mapping (eta, SNR floor or an 802.11p MCS-table rate, RSU capacity) and document the calibrated parameters and residual error.
 
