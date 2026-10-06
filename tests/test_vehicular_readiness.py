@@ -65,6 +65,17 @@ def test_prior_logit_bias_is_log_distribution(tmp_path):
     assert int(bias.argmax()) == 2
 
 
+def test_default_warm_init_is_unchanged_and_shared_is_common():
+    from vehicular.main_run import warm_seed
+    from vehicular.schedule import keyed_seed
+    base = {"steps": 3000, "batch_size": 64, "learning_rate": 0.03, "sampler": "sqrt"}
+    assert warm_seed(1, "city_day", base) == keyed_seed(1, "warm", "city_day") % 2**31
+    shared = dict(base, init="shared")
+    assert warm_seed(1, "city_day", shared) == warm_seed(1, "res_night", shared)
+    assert warm_cache(Path("r"), "d", 1, base) == warm_cache(Path("r"), "d", 1, dict(base, init="per_domain"))
+    assert warm_cache(Path("r"), "d", 1, base) != warm_cache(Path("r"), "d", 1, shared)
+
+
 def test_supported_macro_uses_declared_classes_only():
     result = {"class_correct": [1, 0, 50, 0], "class_count": [2, 1, 100, 0]}
     assert supported_macro(result, [0, 2]) == 0.5

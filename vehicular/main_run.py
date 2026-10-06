@@ -103,9 +103,19 @@ def local_logit_bias(main: dict, pool_dir: Path, device: str):
 
 def warm_cache(out_root: Path, domain: str, seed: int, warm: dict) -> Path:
     """Warm-model cache keyed by every warmup hyperparameter, not only the seed."""
-    tag = keyed_seed(int(warm["steps"]), int(warm["batch_size"]), float(warm["learning_rate"]),
-                     warm.get("sampler", "uniform")) % 16**8
+    parts = [int(warm["steps"]), int(warm["batch_size"]), float(warm["learning_rate"]),
+             warm.get("sampler", "uniform")]
+    if warm.get("init", "per_domain") != "per_domain":          # keeps existing cache names unchanged
+        parts.append(warm["init"])
+    tag = keyed_seed(*parts) % 16**8
     return out_root / "warm" / f"{domain}_seed{seed}_{tag:08x}.pt"
+
+
+def warm_seed(training_seed: int, domain: str, warm: dict) -> int:
+    """Initialization/sampling seed of a warm model: per domain (campaign default) or
+    shared by all domains (warmup.init = "shared", the usual FL common initialization)."""
+    key = "shared-init" if warm.get("init", "per_domain") == "shared" else domain
+    return keyed_seed(training_seed, "warm", key) % 2**31
 
 
 def draw_batch(rng, pool: dict, batch: int, sampler: str) -> np.ndarray:
@@ -168,7 +178,7 @@ def prepare_warm(config_file: Path, seeds: list[int]) -> dict:
         val = load_pool(pool_dir, f"{domain}_val", device)
         for seed in seeds:
             cache = warm_cache(out_root, domain, seed, warm)
-            state = warm_state(keyed_seed(seed, "warm", domain) % 2**31, pool,
+            state = warm_state(warm_seed(seed, domain, warm), pool,
                                steps=int(warm["steps"]), batch=int(warm["batch_size"]),
                                lr=float(warm["learning_rate"]), device=device, cache=cache,
                                sampler=warm.get("sampler", "uniform"))
@@ -185,8 +195,12 @@ def prepare_warm(config_file: Path, seeds: list[int]) -> dict:
 
 def run_block(config_file: Path, assignment_name: str, training_seed: int,
               configuration_name: str, *, max_rounds: int | None = None,
-              eval_split: str = "test", run_tag: str | None = None) -> dict:
-    """eval_split="val" with a run_tag gives readiness runs that never touch test pools."""
+              eval_split: str = "test", run_tag: str | None = None,
+              snapshot_every: int | None = None) -> dict:
+    """eval_split="val" with a run_tag gives readiness runs that never touch test pools.
+
+    snapshot_every saves the regional server models every that many rounds
+    (diagnostics only; it does not change the simulation)."""
     config, source = load_main_config(config_file)
     main = config["main"]
     learn, data = main["learning"], main["data"]
@@ -229,7 +243,7 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
     model = SmallCNN().to(device)
     warm = main["warmup"]
     warm_states = {region: warm_state(
-        keyed_seed(training_seed, "warm", region_domain[region]) % 2**31,
+        warm_seed(training_seed, region_domain[region], warm),
         train_pools[region_domain[region]], steps=int(warm["steps"]), batch=int(warm["batch_size"]),
         lr=float(warm["learning_rate"]), device=device,
         cache=warm_cache(out_root, region_domain[region], training_seed, warm),
@@ -389,6 +403,12 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 else:
                     log["zero_participant_aggregations"] += 1
                 published[region] = (versions[region], clone_state(servers[region]))
+        if snapshot_every and (r + 1) % snapshot_every == 0:
+            snap_dir = (out_root / ("runs" if run_tag is None else f"runs_{run_tag}") / assignment_name
+                        / f"seed{training_seed}" / configuration_name / "server_snapshots")
+            snap_dir.mkdir(parents=True, exist_ok=True)
+            torch.save({region: clone_state(servers[region], device="cpu") for region in REGIONS},
+                       snap_dir / f"round_{r + 1:04d}.pt")
         if device == "cuda" and r % 50 == 49:
             torch.cuda.empty_cache()
         # --- snapshots for evaluation times in [deadline, next deadline)
@@ -472,6 +492,7 @@ def main() -> None:
     parser.add_argument("--max-rounds", type=int)
     parser.add_argument("--eval-split", choices=("test", "val"), default="test")
     parser.add_argument("--run-tag", help="required with --eval-split val; writes runs_<tag>/")
+    parser.add_argument("--snapshot-every", type=int, help="save regional server models every N rounds")
     parser.add_argument("--prepare-warm", type=int, nargs="+", metavar="SEED",
                         help="only build warm regional models for these seeds")
     args = parser.parse_args()
@@ -485,7 +506,7 @@ def main() -> None:
         parser.error("--assignment, --seed and --configuration are required for a run")
     manifest = run_block(args.config, args.assignment, args.seed, args.configuration,
                          max_rounds=args.max_rounds, eval_split=args.eval_split,
-                         run_tag=args.run_tag)
+                         run_tag=args.run_tag, snapshot_every=args.snapshot_every)
     print(json.dumps({k: manifest[k] for k in ("rounds", "crossings", "evaluated", "log",
                                                "server_versions", "wall_clock_s")}, indent=1))
 

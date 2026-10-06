@@ -144,3 +144,34 @@ Findings so far (calibration data, not blinded):
 - Combined 15 assignments: supported, 9.7 pp over full span (CI 5.3–14.0), p = 0.0004.
 - Asymmetry replicated on new pairs: dusk_clear/night: from city (dusk → night) −0.97, from residential (night → dusk) 10.41; night/night pairs small.
 - Reading: below the night group severity stays ~1–5 pp and does not track MMD detectably; the large effects come from leaving night for lit domains. Evidence fits a threshold/direction effect better than a smooth graded relation (exploratory interpretation).
+
+## 5.5 Direction probe (exploratory, 2026-10-06) and paper figures
+
+- Plan `docs/protocols/direction_probe.md` (written before running; fingerprint `scratch/direction_probe_plan_sha256.txt`), code `vehicular/direction_probe.py`, outputs `artifacts/vehicular/direction_probe/{models,campaign}.json`.
+- P1 warm models (no collaboration, val pools, seeds 1–3, 12 domains): leaving night 19.8 pp vs entering night 9.9 pp (13 cross-region pairs each) → asymmetry exists before collaboration (task/data).
+- P3 per-channel mean/std matching removes only 2 % (leaving) / 6 % (entering) of the gap → not global photometry.
+- P2 per class: leaving night loses 40 pp on traffic lights vs 17–19 on car/truck/sign; entering night ≤ 15 pp any class (light 10, sign 2) → night models rely on lit-lamp appearance.
+- P4 campaign by direction type: arrival gap leaving night local 7.4 → full nominal 15.2 (sparse 12.9); entering night arrival ≈ 0–2 but retention loss 10.5 (full nominal) → same mechanism seen as forgetting after adopting a night model.
+- BDD100K Table 4 (detection) shows the opposite direction (day-trained −7.0 AP at night; non-day-trained +0.6 on day); explanation for the difference is a hypothesis (task/metric).
+- Figures `vehicular/paper_figures.py` → `artifacts/vehicular/figures/`: fig_scenario, fig_time, fig_direction, fig_direction_campaign, fig_local_lr (+ fig_severity via scratch/fig_severity_ext.py). All in the draft.
+- Not yet committed: direction_probe.{md,py}, paper_figures.py, this status section.
+
+## 5.6 Post-review reanalyses (2026-10-06; post hoc, `vehicular/review_reanalysis.py`, outputs `artifacts/vehicular/review/`)
+
+- R1 distance: ResNet-50 MMD 9.4 pp (CI 5.2–13.5, p 0.0015, rank agreement with ResNet-18 0.98); pooled-RGB MMD 9.7 pp (CI 0.3–19.0, p 0.045).
+- R3 absolute accuracy (supported macro, %): local before/arrival/dest@60 = 70.1/68.0/68.4; full nominal 64.1/58.7/61.9; collaboration is −6.5 pp vs local at 60 s (CI −9.1 to −3.8), 0/9 assignments positive, for every collaborative config and horizon. **Collaboration (regional models) lowers absolute accuracy in our setup**; cause not isolated (suspected regional-model drift from accumulated logit-adjusted updates over 2 h).
+- Severity relation also holds for local vehicles: 4.0 pp over MMD span (CI 1.4–6.5, p 0.009); collaboration amplifies (8–11 pp).
+- R7 asymmetry (warm models, bootstrap): leaving 19.8 [17.7, 22.0], entering 9.9 [6.2, 13.6], diff 9.9 [5.6, 14.3]; traffic lights diff 29.8 [19.0, 39.8]; light share city night 20–22 % vs 13–16 % lit; in-domain light acc night 0.92–0.93.
+- R8 robustness: leave-one-out 8.8–11.0 pp (max p 0.010); Theil–Sen 10.0 [3.7, 13.7]; mixed model (81 blocks, assignment RE, traffic FE, REML) 10.1 [5.5, 14.6], p 0.0017; variance assignment 4.0 vs residual 0.8.
+- Draft revised for reviewer points 1–8: terminology "training-free", control specified (city-street domain; arrival gap 0 by construction), absolute-accuracy table, guidelines rewritten (verify collaboration benefit), "frozen and committed" instead of "pre-registered", reproducibility section, scope narrowed to crop classification.
+- Open: diagnose why regional models underperform local ones (would need server-model snapshots).
+
+## 5.7 Collaboration diagnosis (2026-10-06; validation pools only; `vehicular/collab_diagnosis.py`, outputs `artifacts/vehicular/collab_diag/`)
+
+- Offline emulation (centralized large-batch SGD, 720 steps from each warm model): no degradation (S stable or up); logit adjustment raises predictions on unsupported classes 3 % → 12 %.
+- Weight interpolation (1−t)·own + t·other, scored on own: separate init 0.69 → 0.59 (t 0.3) → 0.39 (t 0.5); shared init 0.70 → 0.70 → 0.68. **Campaign warm models are seeded per domain → regional models do not share an initialization.**
+- Server snapshots every 30 rounds (`main_run --snapshot-every`, runs `runs_diag_*`, full_ideal, seed 1, cDay_rDay + cNight_rDay): servers degrade over 2 h for LA (0.73→0.59 / 0.62→0.51), CE (→0.59/0.43), LA lr 1e-4 (→0.62/0.51). Local servers unchanged.
+- Remedy `warmup.init = "shared"` (new option in main_run; default per_domain unchanged, test added): absolute dest@60 collaborating vs local — cDay_rDay 72.1 vs 73.2 (was 60.1 vs 72.6); cNight_rDay 66.5 vs 62.4 (was 60.7 vs 62.1). Shared-init servers still drop 4–11 pp over 2 h from their shared warm start (city_day 0.753→0.698, res_day 0.712→0.676 / 0.600, city_night 0.744→0.699) → residual cross-region mixing by crossing vehicles. NB: in snapshots.json the round-0 entries of diag_la_shared runs use the per-domain warm models (mislabel); shared warm starts are the local-run end values.
+- Mechanism: FedAvg of uploads where crossing vehicles upload models descended from the other region's server + different initializations.
+- Diagnostic configs `configs/vehicular/diag_collab_{la,ce,la_lr1e-4,la_shared}.json`.
+- Paper updated (diagnosis paragraph, discussion, limitation, abstract, conclusion). Option on the table: corrected confirmatory replication with shared init (primary + control + local, ~243 runs, ~15 h).
