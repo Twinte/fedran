@@ -302,6 +302,19 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
     budget = int(learn["max_current_examples_per_round"])
     log = {"uploads_ok": 0, "uploads_failed": 0, "downloads_ok": 0, "downloads_failed": 0,
            "zero_participant_aggregations": 0, "trained_vehicle_rounds": 0}
+    # --- optional mitigations (configuration keys; all off by default)
+    provenance = cfg.get("aggregation", "all") == "provenance"     # A: withhold uploads of foreign lineage
+    region_cache = bool(cfg.get("region_cache"))                   # C: per-region model cache on vehicles
+    severity = cfg.get("incorporation")                            # B: severity-aware incorporation strength
+    gap_table = None
+    if severity:
+        gap_table = json.loads(input_path(source, severity["table"]).read_text())["gap_pp"]
+    synced: dict[str, str] = {}             # vehicle -> region whose model it last took in
+    last_region: dict[str, str] = {}        # vehicle -> region at the previous round
+    entered: dict[str, tuple[int, str | None]] = {}   # vehicle -> (round of entry, source region)
+    caches: dict[str, dict[str, dict]] = defaultdict(dict)
+    if provenance or region_cache or severity:
+        log.update({"uploads_withheld": 0, "cache_hits": 0, "severity_full_incorporations": 0})
     started = time.time()
 
     def next_change(vehicle: str, region: str, after: float) -> float | None:
@@ -319,6 +332,18 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 present[vehicle] = region
                 if vehicle not in personal:
                     personal[vehicle] = clone_state(warm_states[region])
+                    synced[vehicle] = region
+                    entered[vehicle] = (r, None)
+                elif last_region.get(vehicle) not in (None, region):
+                    previous = last_region[vehicle]
+                    entered[vehicle] = (r, previous)
+                    if region_cache:
+                        caches[vehicle][previous] = personal[vehicle]
+                        if region in caches[vehicle]:
+                            personal[vehicle] = caches[vehicle][region]
+                            synced[vehicle] = region
+                            log["cache_hits"] += 1
+                last_region[vehicle] = region
         # --- local training (grouped by example count for vectorization)
         groups = defaultdict(list)
         pre_upload = {}
@@ -367,7 +392,9 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
             transfers, meta = [], {}
             for vehicle, region in present.items():
                 cancel = next_change(vehicle, region, start)
-                if vehicle in pre_upload and pre_upload[vehicle][1] > 0:
+                if provenance and vehicle in pre_upload and synced.get(vehicle) != region:
+                    log["uploads_withheld"] += 1               # model descends from another region
+                elif vehicle in pre_upload and pre_upload[vehicle][1] > 0:
                     tid = f"{r}:{vehicle}:up"
                     transfers.append(Transfer(tid, vehicle, region, "upload", model_bytes,
                                               start + compute_s, deadline, cancel))
@@ -392,7 +419,16 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 if ok and kind == "up":
                     completed_uploads[region].append(pre_upload[vehicle])
             for vehicle, region in completed_downloads:
-                personal[vehicle] = mix_personal(personal[vehicle], published[region][1], alpha)
+                a = alpha
+                if severity:
+                    since, source_region = entered.get(vehicle, (r, None))
+                    if source_region is not None and r - since < int(severity["rounds"]):
+                        key = f"{region_domain[source_region]}|{region_domain[region]}"
+                        if gap_table.get(key, 0.0) >= float(severity["threshold_pp"]):
+                            a = 1.0
+                            log["severity_full_incorporations"] += 1
+                personal[vehicle] = mix_personal(personal[vehicle], published[region][1], a)
+                synced[vehicle] = region
                 counters[vehicle]["incorporations"] += 1
                 update_log[vehicle].append((deadline, "incorporation"))
             for region in REGIONS:
