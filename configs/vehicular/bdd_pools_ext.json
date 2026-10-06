@@ -1,0 +1,564 @@
+{
+ "schema_version": 1,
+ "status": "extension candidate pools (docs/protocols/ext_weather_freeze.md part A); index metadata and keyed seed only",
+ "index": "../../artifacts/vehicular/main_most/bdd/crop_index.parquet",
+ "output_dir": "../../artifacts/vehicular/main_most/bdd/pools_ext",
+ "seed": 20261002,
+ "size": 32,
+ "context": 0.1,
+ "workers": 16,
+ "classes": [
+  "pedestrian",
+  "rider",
+  "car",
+  "truck",
+  "bus",
+  "train",
+  "motorcycle",
+  "bicycle",
+  "traffic light",
+  "traffic sign"
+ ],
+ "pools": [
+  {
+   "name": "city_day_clear_train",
+   "split": "train",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "clear"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "city_day_clear_val",
+   "split": "validation",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "clear"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_day_clear_test",
+   "split": "test",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "clear"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_day_overcast_train",
+   "split": "train",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "overcast"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "city_day_overcast_val",
+   "split": "validation",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "overcast"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_day_overcast_test",
+   "split": "test",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "overcast"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_day_pcloudy_train",
+   "split": "train",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "partly cloudy"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "city_day_pcloudy_val",
+   "split": "validation",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "partly cloudy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_day_pcloudy_test",
+   "split": "test",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "partly cloudy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_day_rainy_train",
+   "split": "train",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "rainy"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "city_day_rainy_val",
+   "split": "validation",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "rainy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_day_rainy_test",
+   "split": "test",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "rainy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_day_snowy_train",
+   "split": "train",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "snowy"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "city_day_snowy_val",
+   "split": "validation",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "snowy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_day_snowy_test",
+   "split": "test",
+   "where": {
+    "scene": "city street",
+    "timeofday": "daytime",
+    "weather": "snowy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_dusk_clear_train",
+   "split": "train",
+   "where": {
+    "scene": "city street",
+    "timeofday": "dawn/dusk",
+    "weather": "clear"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "city_dusk_clear_val",
+   "split": "validation",
+   "where": {
+    "scene": "city street",
+    "timeofday": "dawn/dusk",
+    "weather": "clear"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_dusk_clear_test",
+   "split": "test",
+   "where": {
+    "scene": "city street",
+    "timeofday": "dawn/dusk",
+    "weather": "clear"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_dusk_overcast_train",
+   "split": "train",
+   "where": {
+    "scene": "city street",
+    "timeofday": "dawn/dusk",
+    "weather": "overcast"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "city_dusk_overcast_val",
+   "split": "validation",
+   "where": {
+    "scene": "city street",
+    "timeofday": "dawn/dusk",
+    "weather": "overcast"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_dusk_overcast_test",
+   "split": "test",
+   "where": {
+    "scene": "city street",
+    "timeofday": "dawn/dusk",
+    "weather": "overcast"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_dusk_pcloudy_train",
+   "split": "train",
+   "where": {
+    "scene": "city street",
+    "timeofday": "dawn/dusk",
+    "weather": "partly cloudy"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "city_dusk_pcloudy_val",
+   "split": "validation",
+   "where": {
+    "scene": "city street",
+    "timeofday": "dawn/dusk",
+    "weather": "partly cloudy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_dusk_pcloudy_test",
+   "split": "test",
+   "where": {
+    "scene": "city street",
+    "timeofday": "dawn/dusk",
+    "weather": "partly cloudy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_dusk_snowy_train",
+   "split": "train",
+   "where": {
+    "scene": "city street",
+    "timeofday": "dawn/dusk",
+    "weather": "snowy"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "city_dusk_snowy_val",
+   "split": "validation",
+   "where": {
+    "scene": "city street",
+    "timeofday": "dawn/dusk",
+    "weather": "snowy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_dusk_snowy_test",
+   "split": "test",
+   "where": {
+    "scene": "city street",
+    "timeofday": "dawn/dusk",
+    "weather": "snowy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_night_clear_train",
+   "split": "train",
+   "where": {
+    "scene": "city street",
+    "timeofday": "night",
+    "weather": "clear"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "city_night_clear_val",
+   "split": "validation",
+   "where": {
+    "scene": "city street",
+    "timeofday": "night",
+    "weather": "clear"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_night_clear_test",
+   "split": "test",
+   "where": {
+    "scene": "city street",
+    "timeofday": "night",
+    "weather": "clear"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_night_rainy_train",
+   "split": "train",
+   "where": {
+    "scene": "city street",
+    "timeofday": "night",
+    "weather": "rainy"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "city_night_rainy_val",
+   "split": "validation",
+   "where": {
+    "scene": "city street",
+    "timeofday": "night",
+    "weather": "rainy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_night_rainy_test",
+   "split": "test",
+   "where": {
+    "scene": "city street",
+    "timeofday": "night",
+    "weather": "rainy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_night_snowy_train",
+   "split": "train",
+   "where": {
+    "scene": "city street",
+    "timeofday": "night",
+    "weather": "snowy"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "city_night_snowy_val",
+   "split": "validation",
+   "where": {
+    "scene": "city street",
+    "timeofday": "night",
+    "weather": "snowy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "city_night_snowy_test",
+   "split": "test",
+   "where": {
+    "scene": "city street",
+    "timeofday": "night",
+    "weather": "snowy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "res_day_clear_train",
+   "split": "train",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "clear"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "res_day_clear_val",
+   "split": "validation",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "clear"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "res_day_clear_test",
+   "split": "test",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "clear"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "res_day_overcast_train",
+   "split": "train",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "overcast"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "res_day_overcast_val",
+   "split": "validation",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "overcast"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "res_day_overcast_test",
+   "split": "test",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "overcast"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "res_day_pcloudy_train",
+   "split": "train",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "partly cloudy"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "res_day_pcloudy_val",
+   "split": "validation",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "partly cloudy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "res_day_pcloudy_test",
+   "split": "test",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "partly cloudy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "res_day_rainy_train",
+   "split": "train",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "rainy"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "res_day_rainy_val",
+   "split": "validation",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "rainy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "res_day_rainy_test",
+   "split": "test",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "rainy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "res_day_snowy_train",
+   "split": "train",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "snowy"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "res_day_snowy_val",
+   "split": "validation",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "snowy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "res_day_snowy_test",
+   "split": "test",
+   "where": {
+    "scene": "residential",
+    "timeofday": "daytime",
+    "weather": "snowy"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "res_night_clear_train",
+   "split": "train",
+   "where": {
+    "scene": "residential",
+    "timeofday": "night",
+    "weather": "clear"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "res_night_clear_val",
+   "split": "validation",
+   "where": {
+    "scene": "residential",
+    "timeofday": "night",
+    "weather": "clear"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "res_night_clear_test",
+   "split": "test",
+   "where": {
+    "scene": "residential",
+    "timeofday": "night",
+    "weather": "clear"
+   },
+   "max_crops": 3000
+  }
+ ]
+}

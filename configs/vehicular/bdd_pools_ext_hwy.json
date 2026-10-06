@@ -1,0 +1,105 @@
+{
+ "schema_version": 1,
+ "index": "../../artifacts/vehicular/main_most/bdd/crop_index.parquet",
+ "seed": 20261002,
+ "size": 32,
+ "context": 0.1,
+ "classes": [
+  "pedestrian",
+  "rider",
+  "car",
+  "truck",
+  "bus",
+  "train",
+  "motorcycle",
+  "bicycle",
+  "traffic light",
+  "traffic sign"
+ ],
+ "status": "extension candidate pools, highway (ext_weather_freeze.md amendment exploration)",
+ "output_dir": "../../artifacts/vehicular/main_most/bdd/pools_ext_hwy",
+ "workers": 16,
+ "pools": [
+  {
+   "name": "hwy_day_train",
+   "split": "train",
+   "where": {
+    "scene": "highway",
+    "timeofday": "daytime"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "hwy_day_val",
+   "split": "validation",
+   "where": {
+    "scene": "highway",
+    "timeofday": "daytime"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "hwy_day_test",
+   "split": "test",
+   "where": {
+    "scene": "highway",
+    "timeofday": "daytime"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "hwy_dusk_train",
+   "split": "train",
+   "where": {
+    "scene": "highway",
+    "timeofday": "dawn/dusk"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "hwy_dusk_val",
+   "split": "validation",
+   "where": {
+    "scene": "highway",
+    "timeofday": "dawn/dusk"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "hwy_dusk_test",
+   "split": "test",
+   "where": {
+    "scene": "highway",
+    "timeofday": "dawn/dusk"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "hwy_night_train",
+   "split": "train",
+   "where": {
+    "scene": "highway",
+    "timeofday": "night"
+   },
+   "max_crops": 30000
+  },
+  {
+   "name": "hwy_night_val",
+   "split": "validation",
+   "where": {
+    "scene": "highway",
+    "timeofday": "night"
+   },
+   "max_crops": 3000
+  },
+  {
+   "name": "hwy_night_test",
+   "split": "test",
+   "where": {
+    "scene": "highway",
+    "timeofday": "night"
+   },
+   "max_crops": 3000
+  }
+ ]
+}

@@ -61,7 +61,15 @@ Validation pools only; runs with `--eval-split val --run-tag readiness` (→ `ru
 - **Adaptation grid v2** (CE vs **logit-adjusted CE** with the pooled training prior, lr 0.001–0.1): lr ≥ 0.01 still destroys models (1 SGD step on 8 examples is too noisy); best = **logit_adjusted, lr 0.001**: +0.8 / +1.4 / +2.0 pp at 30 / 60 / 120 s (stream SD ≈ 1 pp) vs a mean domain gap of 7.3 pp. Gate (< 2 pp at 60 s) fired; **author decided to proceed** with these settings. Interpretation: at 8 labeled examples per 10 s, vehicles cannot adapt alone within a minute; model change comes from incorporation. Local-only configs will show near-zero change — report as a finding.
 - **Design (metadata only):** corr(ResNet MMD, destination difficulty) = 0.11 (VIF 1.01); corr(MMD, label TV) = 0.17 → distance and difficulty are separable.
 - **Variance runs:** 3 assignments (cDay_rDay 0.054, cNight_rNight 0.111, cDay_rNight 0.26) × traffic 42/43 × seeds 101–103 × {full_nominal, unchanged_full_nominal} = 36 runs, all OK (2026-10-03 17:17–19:16). Blinded result (SDs only): block-level training-seed SD 1.0–1.5 pp (drift − control); assignment × traffic SD estimated 0 (2 traffic seeds, fragile). Detectable effect across the MMD span with 3 / 5 / 8 seeds: arrival gap 1.41 / 1.09 / 0.86 pp, retention 1.07 / 0.83 / 0.65, adaptation 1.47 / 1.14 / 0.90 (+3 % with difficulty covariate). Paired process identical (5.84 local updates, 3.75 incorporations per vehicle by 60 s; 15 of ~2,070 crossings censored per block). → 3 training seeds recommended.
-- **Frozen plan draft:** `docs/protocols/main_freeze.md` (copy `Projetos/fedran_main_freeze_DRAFT.md`), awaiting author review; then write + test `vehicular/freeze_analysis.py` on synthetic data, commit both, rebuild warm seeds 1–3, run the 648-run campaign.
+- **Frozen plan approved 2026-10-04** (`docs/protocols/main_freeze.md`), analysis `vehicular/freeze_analysis.py` (synthetic tests only; 74 tests pass). Committed **7391c7a** (local, not pushed). Config hashes in `configs/vehicular/FROZEN_SHA256`. Pre-freeze test-split runs moved to `artifacts/vehicular/main_most/_pre_freeze_runs_mcs`.
+
+## 5.2 Main campaign (M5) — running since 2026-10-04 06:20
+
+- Script `scratch/campaign.sh` (GPU 1, 4 parallel, nice 19; checks FROZEN_SHA256; skips runs whose manifest has `eval_split: test`, so re-launching resumes). Log `scratch/logs/campaign.log` (`ok` / `FAILED` per run), per-run logs `scratch/logs/campaign/`.
+- Order: training seed 1 for all traffic seeds and assignments first, then seeds 2, 3. Expected ≈ 34 h.
+- At the end it runs `vehicular.freeze_analysis` once → `artifacts/vehicular/main_analysis.json` (refuses if any run is missing/stale). Any FAILED run: re-launch the script (deterministic re-run), then the analysis runs.
+- Check progress: `grep -c "^ok " scratch/logs/campaign.log` (648 expected), `grep FAILED scratch/logs/campaign.log`.
+- Relaunch: `cd ~/ResearchFL/fedran && PY=~/miniconda3/envs/fedran/bin/python nohup bash scratch/campaign.sh > scratch/logs/campaign.log 2>&1 &` (the log is overwritten; finished runs are skipped).
 
 ## 6. Veins / OMNeT++ (packet level)
 
@@ -107,3 +115,32 @@ Findings so far (calibration data, not blinded):
 - `gxf.sh FILE` — runs a local bash file on galactus in `~/ResearchFL/fedran` (sets `$PY`).
 - `sync_to_galactus.sh PATH...` — tar-copies files from the local mirror `scratchpad/fedran_src` into the repo.
 - PowerShell → WSL loses quotes: always put remote commands in a file.
+
+## 5.3 Main campaign result (2026-10-05)
+
+- Campaign finished 2026-10-05 15:29: 648/648 runs, 0 failed. Frozen analysis ran once → `artifacts/vehicular/main_analysis.json`. Figure `artifacts/vehicular/figures/fig_severity.{pdf,png}` (script `scratch/fig_severity.py`).
+- **Primary: SUPPORTED.** Arrival gap (full_nominal − unchanged control, 60 s) grows by **10.1 pp over the MMD span** (95 % CI 5.5–14.6), β1 = 48.8 pp/MMD, t6 = 5.40, p = 0.0017; difficulty β2 = −3.4 (p = 0.88). Assignment values 1.26 (cNight_rNight) … 12.56 (cDay_rNight).
+- Robustness: without difficulty 10.0 pp (p = 0.0006); Spearman ρ = 0.82 (p = 0.007); label TV instead of MMD p = 0.57 (does not predict); retention loss @60 +8.7 pp (p = 0.0005), adaptation @60 +8.7 pp (p = 0.0018); horizons 30/120 similar.
+- **Asymmetry:** per direction each inconclusive (from city 10.6 pp, CI −2.7–23.9; from residential 9.4, CI −2.5–21.3). Leaving night → non-night costs 11–18 pp in all 4 assignments; entering night costs −2.2–2.0 pp in 3 of 4 (exception cDay→rNight 10.6).
+- MMD values form two groups (0.05–0.11 vs 0.20–0.26, night × day/dusk); within the low group not monotone.
+- Descriptive @60 s (arrival / retention / adaptation / incorporations): local 2.06 / −0.16 / 0.37 / 0; full ideal 5.83 / 5.63 / 4.08 / 5.88; full nominal 5.35 / 5.63 / 3.21 / 3.77; sparse 4.20 / 4.07 / 1.74 / 1.54; partial 4.33 / 5.26 / 0.55; partial+replay 4.30 / 5.83 / 0.00. Controls ≈ 0. Collaboration enlarges arrival gap (region-specific models) and recovers 60 % (nominal), 70 % (ideal), 41 % (sparse) within 60 s; replay did not reduce retention loss.
+- Paper: new draft `Downloads/John_NextEvent/severity_draft.tex` (Windows PC) with results filled in; κ draft kept unchanged.
+
+## 5.4 Extension: intermediate region differences (2026-10-05, running)
+
+- Goal: test whether severity is graded below the night × day/dusk group (answers "is it just night?"). Protocol `docs/protocols/ext_weather_freeze.md` (part A fixed before distances; amendment A1 + part B fixed before runs; fingerprints `configs/vehicular/EXT_FROZEN_SHA256`). Not committed yet.
+- Data finding (metadata only): BDD100K pair distances are bimodal — ≤ 0.13 or ≥ 0.20 — for weather-specific and highway domains too; night vs. not night dominates. The original rule picked only 2 pairs → A1 widened candidates (highway on the city side), bins [0.10, 0.16), max 3 uses/domain, plus all gap pairs [0.16, 0.20).
+- Selected: x_city_day_clear__dusk 0.105, x_city_dusk_clear__day_clear 0.114, x_city_night_rainy__night 0.125, x_hwy_dusk__day_snowy 0.131, x_city_dusk_clear__day_snowy 0.149, x_city_dusk_clear__night 0.186.
+- Pools `bdd/pools_ext/` (weather) and `bdd/pools_ext_hwy/` (highway + links to all), distances `bdd/domain_distances_ext{,_hwy}.json`, selection `bdd/ext_selection.json`, difficulty `bdd/ext_difficulty.json`, design `bdd/ext_design.json`.
+- Primary: graded test over 11 assignments with MMD < 0.20 (5 main + 6 new), margin 1.8 pp. Power: ~60–65 % if main slope holds (realistic MDE 7.6 pp vs expected 6.4 pp) → non-significant = inconclusive.
+- Runs: 108 (6 × 3 traffic × 3 seeds × {full_nominal, unchanged_full_nominal}), script `scratch/ext_campaign.sh`, log `scratch/logs/ext_campaign.log`, started 2026-10-05 18:45 on GPU 1, ~6 h. Auto-runs `vehicular.ext_analysis` → `artifacts/vehicular/ext_analysis.json`.
+
+### 5.4.1 Extension result (2026-10-06 00:36; `artifacts/vehicular/ext_analysis.json`)
+
+- 108/108 runs, 0 failed; analysis ran once.
+- **Primary (graded, 11 assignments with MMD < 0.20): INCONCLUSIVE.** Effect over the 0.132 span −0.06 pp, 95 % CI −6.4 to 6.3, p = 0.98; Spearman ρ = 0.44 (p = 0.18). Difficulty β = 32.6 (p = 0.077). The CI upper bound (6.25) sits just below the main slope projected to this span (6.45).
+- New assignment values (pp): day_clear/dusk 2.54, dusk_clear/day_clear 2.97, night_rainy/night 1.20, hwy_dusk/day_snowy 8.99, dusk_clear/day_snowy 4.72, dusk_clear/night 3.94.
+- Out-of-sample: 6/6 inside the main model's 95 % prediction intervals (wide, ±6 pp); mean error −0.28 pp, mean |error| 1.93 pp.
+- Combined 15 assignments: supported, 9.7 pp over full span (CI 5.3–14.0), p = 0.0004.
+- Asymmetry replicated on new pairs: dusk_clear/night: from city (dusk → night) −0.97, from residential (night → dusk) 10.41; night/night pairs small.
+- Reading: below the night group severity stays ~1–5 pp and does not track MMD detectably; the large effects come from leaving night for lit domains. Evidence fits a threshold/direction effect better than a smooth graded relation (exploratory interpretation).

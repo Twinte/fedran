@@ -108,12 +108,12 @@ def ols(y: np.ndarray, predictors: dict[str, np.ndarray]) -> dict:
     return result
 
 
-def decide(fit: dict, span: float, predictor: str = "mmd") -> dict:
+def decide(fit: dict, span: float, predictor: str = "mmd", margin: float = MARGIN_PP) -> dict:
     b = fit[predictor]
     effect = {"pp_over_span": b["beta"] * span, "ci95_pp_over_span": [c * span for c in b["ci95"]]}
     if b["beta"] > 0 and b["p"] < ALPHA:
         verdict = "supported"
-    elif effect["ci95_pp_over_span"][1] < MARGIN_PP:
+    elif effect["ci95_pp_over_span"][1] < margin:
         verdict = "not supported"
     else:
         verdict = "inconclusive"
