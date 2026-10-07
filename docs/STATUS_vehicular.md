@@ -175,3 +175,12 @@ Findings so far (calibration data, not blinded):
 - Mechanism: FedAvg of uploads where crossing vehicles upload models descended from the other region's server + different initializations.
 - Diagnostic configs `configs/vehicular/diag_collab_{la,ce,la_lr1e-4,la_shared}.json`.
 - Paper updated (diagnosis paragraph, discussion, limitation, abstract, conclusion). Option on the table: corrected confirmatory replication with shared init (primary + control + local, ~243 runs, ~15 h).
+
+## 5.8 Corrected replication and mitigation results (2026-10-07)
+
+- **Replication** (shared init, 243 runs, frozen + pushed 4cfaa97 before runs; `artifacts/vehicular/replication_analysis.json`): primary **SUPPORTED** — 7.0 pp over MMD span (95 % CI 3.4–10.5), p = 0.003, β1 = 33.8; difficulty p = 0.82; without difficulty 7.0 [3.8, 10.2]; Spearman 0.78 (p 0.013); per direction inconclusive; local vehicles 4.1 [1.1, 7.2] p 0.016. Values 2.0 pp lower than original (CI 1.0–3.0) → defect inflated severity, didn't create it.
+- Collaboration now beneficial: full − local absolute = source before +1.2 [0.4, 1.9], arrival 0.0, dest@30 +2.2 [0.5, 3.9] (9/9), @60 +1.9 [0.3, 3.5] (8/9), @120 +1.3 [0.1, 2.6]. Relative @60: full gap 3.33 / retention 2.89 / adaptation 2.27; local 2.16 / −0.16 / 0.40.
+- Direction (replication): leaving night arrival local 8.4, full 11.4; entering night full retention 6.0 (`direction_probe/campaign_replication.json`).
+- **Mitigation** (traffic 42, 108 runs, frozen + pushed 4006c37 before runs; `mitigation_analysis.json`), dest@60 vs full: cache +0.4 [0.0, 0.8] **improves** (+0.9 at 30 s, +0.9 source before); severity-aware +0.5 [−0.2, 1.1] no clear diff (+0.4 vs partial); partial 0.0; provenance −0.9 [−2.3, 0.6] (arrival 64.2 vs 67.8 → crossing vehicles' uploads help the other region's model).
+- Novelty check: caching ≈ known multi-model family (FedDrift, clustered FL e.g. Fielding, FedRAV — arXiv 2411.13979, closest neighbour: region models for AV traffic object classification, partitions by data distance; method paper). Framed as testing known strategy families.
+- Paper fully revised 2026-10-07 (headline = replication; collaboration and mitigation sections; FedRAV in related work/table). Backup severity_draft.backup-2026-10-07.tex.

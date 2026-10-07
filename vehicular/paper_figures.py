@@ -197,6 +197,83 @@ def local_lr(root: Path, out: Path) -> None:
     save(fig, out, "fig_local_lr")
 
 
+def severity(root: Path, out: Path) -> None:
+    """Primary outcome: corrected replication (black), original campaign and extension (grey)."""
+    rep = json.loads((root / "artifacts/vehicular/replication_analysis.json").read_text())
+    orig = json.loads((root / "artifacts/vehicular/main_analysis.json").read_text())
+    ext = json.loads((root / "artifacts/vehicular/ext_analysis.json").read_text())
+    md, p, s = rep["metadata"], rep["primary"], rep["secondary"]
+    names = sorted(md, key=lambda a: md[a]["mmd"])
+    x = np.array([md[a]["mmd"] for a in names])
+    fig, ax = plt.subplots(figsize=(COL_W, 2.6))
+    ax.axhline(0, color=GRID, lw=0.8, zorder=0)
+    ax.scatter(x, [orig["primary"]["assignment_values_pp"][a] for a in names], marker="x", s=16, color=MUTED,
+               linewidth=0.9, zorder=2, label="original campaign")
+    em = {a: m for a, m in ext["metadata"].items() if a.startswith("x_")}
+    ax.scatter([em[a]["mmd"] for a in em], [ext["prediction"]["assignments"][a]["observed"] for a in em], marker="o",
+               s=16, facecolor="white", edgecolor=MUTED, linewidth=0.8, zorder=2, label="extension (original setup)")
+    yc = [s["primary_from_city_street"]["values"][a] for a in names]
+    yr = [s["primary_from_residential"]["values"][a] for a in names]
+    y = [p["assignment_values_pp"][a] for a in names]
+    for xi, a, b in zip(x, yc, yr):
+        ax.plot([xi, xi], [a, b], color=GRID, lw=0.8, zorder=1)
+    ax.scatter(x, yc, marker="^", s=20, color=SERIES[0], edgecolor="white", linewidth=0.6, zorder=3, label="from city street")
+    ax.scatter(x, yr, marker="s", s=16, color=SERIES[1], edgecolor="white", linewidth=0.6, zorder=3, label="from residential")
+    ax.scatter(x, y, marker="o", s=30, color=INK, edgecolor="white", linewidth=0.8, zorder=4, label="replication, both directions")
+    f = p["fit"]
+    dbar = np.mean([md[a]["difficulty"] for a in names])
+    xs = np.linspace(0.045, 0.27, 50)
+    ax.plot(xs, f["intercept"]["beta"] + f["mmd"]["beta"] * xs + f["difficulty"]["beta"] * dbar, color=INK, lw=1.2, zorder=2)
+    ax.set_xlabel("Region difference (ResNet-18 MMD)")
+    ax.set_ylabel("Arrival gap vs. control (pp)")
+    ax.legend(fontsize=5.8, loc="upper left", handletextpad=0.3, borderaxespad=0.2)
+    save(fig, out, "fig_severity")
+
+
+def absolute_time(root: Path, out: Path) -> None:
+    """Absolute destination accuracy after a crossing: local, corrected collaboration and mitigations (traffic 42)."""
+    m = json.loads((root / "artifacts/vehicular/mitigation_analysis.json").read_text())["levels_pct"]
+    series = [("local", "Local"), ("full_nominal", "Full (shared init.)"), ("partial_nominal", "Partial"),
+              ("severity_nominal", "B: severity-aware"), ("provenance_nominal", "A: provenance aggr."),
+              ("cache_nominal", "C: per-region cache")]
+    colours = SERIES + ["#008300"]
+    t = [0, 30, 60, 120]
+    fig, ax = plt.subplots(figsize=(COL_W, 2.35))
+    for k, (c, label) in enumerate(series):
+        y = [m[c]["dest_arrival"], m[c]["dest_30"], m[c]["dest_60"], m[c]["dest_120"]]
+        ax.plot(t, y, color=colours[k], lw=1.8, marker="o", markersize=3.5, markeredgecolor="white",
+                markeredgewidth=0.5, label=label)
+    ax.set_xticks(t)
+    ax.set_xlabel("Time after crossing (s)")
+    ax.set_ylabel("Destination accuracy (%)")
+    ax.yaxis.grid(True, color=GRID, lw=0.5, zorder=0)
+    ax.legend(fontsize=5.8, loc="lower right", ncol=2, handlelength=1.4)
+    save(fig, out, "fig_time")
+
+
+def direction_replication(root: Path, out: Path) -> None:
+    c = json.loads((root / "artifacts/vehicular/direction_probe/campaign_replication.json").read_text())
+    kinds = [("leaving_night", "leaving\nnight"), ("entering_night", "entering\nnight"), ("no_night", "no\nnight")]
+    configs = [("local", "Local"), ("full_nominal", "Full (shared init.)")]
+    colours = [SERIES[0], SERIES[2]]
+    fig, axes = plt.subplots(1, 2, figsize=(COL_W * 2, 2.1), sharey=True)
+    for ax, outcome, title in ((axes[0], "arrival_gap", "(a) Arrival gap (pp)"),
+                               (axes[1], "retention_loss", "(b) Source retention loss at 60 s (pp)")):
+        width = 0.36
+        for k, (cfg, label) in enumerate(configs):
+            vals = [c[cfg][kind][outcome]["mean"] for kind, _ in kinds]
+            err = [c[cfg][kind][outcome]["sd_blocks"] / np.sqrt(c[cfg][kind][outcome]["n_blocks"]) for kind, _ in kinds]
+            x = np.arange(len(kinds)) + (k - 0.5) * width
+            ax.bar(x, vals, width=width - 0.04, color=colours[k], label=label, zorder=2)
+            ax.errorbar(x, vals, yerr=err, fmt="none", ecolor=INK2, elinewidth=0.7, capsize=0, zorder=3)
+        ax.axhline(0, color=MUTED, lw=0.6)
+        ax.set_xticks(range(len(kinds)), [k for _, k in kinds])
+        ax.yaxis.grid(True, color=GRID, lw=0.5, zorder=0)
+        ax.set_title(title, fontsize=8, loc="left", color=INK)
+    axes[0].legend(fontsize=6.5, loc="upper right")
+    save(fig, out, "fig_direction_campaign")
+
+
 def pipeline(root: Path, out: Path) -> None:
     """Framework overview: three input lanes feed the federated replay, then evaluation."""
     from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
@@ -264,7 +341,7 @@ def main() -> None:
     parser.add_argument("--only", nargs="*", help="figure functions to run (default: all)")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    for f in (over_time, direction, direction_campaign, local_lr, scenario, pipeline):
+    for f in (direction, local_lr, scenario, pipeline, severity, absolute_time, direction_replication):
         if not args.only or f.__name__ in args.only:
             f(args.root, args.out)
 
