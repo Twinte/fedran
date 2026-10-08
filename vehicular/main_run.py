@@ -196,11 +196,14 @@ def prepare_warm(config_file: Path, seeds: list[int]) -> dict:
 def run_block(config_file: Path, assignment_name: str, training_seed: int,
               configuration_name: str, *, max_rounds: int | None = None,
               eval_split: str = "test", run_tag: str | None = None,
-              snapshot_every: int | None = None) -> dict:
+              snapshot_every: int | None = None, diag_candidates: bool = False) -> dict:
     """eval_split="val" with a run_tag gives readiness runs that never touch test pools.
 
     snapshot_every saves the regional server models every that many rounds
-    (diagnostics only; it does not change the simulation)."""
+    (diagnostics only; it does not change the simulation).
+    diag_candidates also scores, at every evaluation time of a crossing, the
+    destination server model published at that time (headroom check; it does
+    not change the simulation, rows get a "diag_server" field)."""
     config, source = load_main_config(config_file)
     main = config["main"]
     learn, data = main["learning"], main["data"]
@@ -287,6 +290,9 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
     for times in eval_times.values():
         times.sort(key=lambda item: item[0])
     snapshots: dict = {}
+    crossing_dst = {(v["vehicle_id"], v["visit_id"]): v["region_id"] for v in crossings}
+    server_at: dict = {}                                   # eval key -> (region, version)
+    server_store: dict = {}                                # (region, version) -> CPU state
     counters = defaultdict(lambda: {"local_updates": 0, "incorporations": 0})
     update_log: dict = defaultdict(list)                   # vehicle -> [(time, kind)]
 
@@ -452,9 +458,24 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
             for t, key in eval_times.get(vehicle, ()):
                 if deadline <= t < deadline + round_s and key not in snapshots:
                     snapshots[key] = clone_state(personal[vehicle], device="cpu")
+                    if diag_candidates:
+                        dst = crossing_dst[key[0]]
+                        version, state = published[dst]
+                        server_at[key] = (dst, version)
+                        if (dst, version) not in server_store:
+                            server_store[(dst, version)] = clone_state(state, device="cpu")
                 elif r == 0 and t < deadline and key not in snapshots:
                     snapshots[key] = None                  # before the first state: censored
     # --- transition outcomes
+    server_evals: dict = {}
+
+    def server_eval(key, domain: str) -> dict:
+        region, version = server_at[key]
+        if (region, version, domain) not in server_evals:
+            state = {k: t.to(device) for k, t in server_store[(region, version)].items()}
+            server_evals[(region, version, domain)] = evaluate(model, state, test_pools[domain])
+        return server_evals[(region, version, domain)]
+
     rows = []
     for v in crossings:
         key = (v["vehicle_id"], v["visit_id"])
@@ -495,6 +516,13 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 "local_updates": sum(1 for t, k in log_v if v["entry_time_s"] < t <= end_time and k == "local"),
                 "incorporations": sum(1 for t, k in log_v if v["entry_time_s"] < t <= end_time and k == "incorporation"),
             }
+        if diag_candidates:
+            src_domain, dst_domain = region_domain[src_region], region_domain[dst_region]
+            row["diag_server"] = {
+                tag: {"version": server_at[(key, h)][1],
+                      "src": server_eval((key, h), src_domain), "dst": server_eval((key, h), dst_domain)}
+                for tag, h in [("departure", "departure")] + [(f"h{int(h)}", h) for h in horizons]
+                if (key, h) in server_at}
         rows.append(row)
     run_dir = out_root / ("runs" if run_tag is None else f"runs_{run_tag}") / assignment_name / f"seed{training_seed}" / configuration_name
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -515,6 +543,8 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
         "wall_clock_s": round(time.time() - started, 1),
         "transitions_sha256": sha256(run_dir / "transitions.jsonl"),
     }
+    if diag_candidates:
+        manifest["diag_candidates"] = {"server_versions_scored": len(server_store)}
     save_json(run_dir / "manifest.json", manifest)
     return manifest
 
@@ -529,6 +559,8 @@ def main() -> None:
     parser.add_argument("--eval-split", choices=("test", "val"), default="test")
     parser.add_argument("--run-tag", help="required with --eval-split val; writes runs_<tag>/")
     parser.add_argument("--snapshot-every", type=int, help="save regional server models every N rounds")
+    parser.add_argument("--diag-candidates", action="store_true",
+                        help="also score the destination server model at each crossing evaluation time")
     parser.add_argument("--prepare-warm", type=int, nargs="+", metavar="SEED",
                         help="only build warm regional models for these seeds")
     args = parser.parse_args()
@@ -542,7 +574,8 @@ def main() -> None:
         parser.error("--assignment, --seed and --configuration are required for a run")
     manifest = run_block(args.config, args.assignment, args.seed, args.configuration,
                          max_rounds=args.max_rounds, eval_split=args.eval_split,
-                         run_tag=args.run_tag, snapshot_every=args.snapshot_every)
+                         run_tag=args.run_tag, snapshot_every=args.snapshot_every,
+                         diag_candidates=args.diag_candidates)
     print(json.dumps({k: manifest[k] for k in ("rounds", "crossings", "evaluated", "log",
                                                "server_versions", "wall_clock_s")}, indent=1))
 
