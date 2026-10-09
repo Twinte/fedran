@@ -308,6 +308,12 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
     budget = int(learn["max_current_examples_per_round"])
     log = {"uploads_ok": 0, "uploads_failed": 0, "downloads_ok": 0, "downloads_failed": 0,
            "zero_participant_aggregations": 0, "trained_vehicle_rounds": 0}
+    # --- work 3 parking check: parked cars are switched off (no data, training or transfers)
+    parked = None
+    if main.get("parked_inactive"):
+        from .parking import load as load_parked
+        parked = load_parked(source, main["parked_inactive"])
+        log["parked_vehicle_rounds"] = 0
     # --- optional mitigations (configuration keys; all off by default)
     provenance = cfg.get("aggregation", "all") == "provenance"     # A: withhold uploads of foreign lineage
     region_cache = bool(cfg.get("region_cache"))                   # C: per-region model cache on vehicles
@@ -334,6 +340,9 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
         present = {}
         for vehicle in cohort:
             region = region_at(vehicle, start)
+            if region in REGIONS and parked is not None and parked(vehicle, start):
+                log["parked_vehicle_rounds"] += 1
+                continue
             if region in REGIONS:
                 present[vehicle] = region
                 if vehicle not in personal:
