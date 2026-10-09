@@ -34,6 +34,21 @@ Single place to resume this study. VEDRA's own status stays in `fedran/docs/STAT
 - **Identity check:** base config reproduces VEDRA bit for bit.
 - **Smoke run (60 rounds, parked off):** 80 % of vehicle-rounds skipped; upload completion 94 % (VEDRA ≈ 50 %).
 
+- Progress 08:04: 6/90 runs done (~16 min each, 6 parallel) → expected end ≈ 11:45.
+
+## P0 engineering (done in the local mirror and tested in `fedran_work3/scratch/stage`; NOT yet in the work3 checkout — pushed after the parking check so the running campaign's code does not change)
+- `vehicular/detection_log.py`: concept change (`main.concept_change`) and logger (`--log-detection`, `main.detection`). Signals logged: per vehicle-round, V2V cosine (exact + 256-value sketch), RSU loss.
+- `vehicular/detectors.py`: D1–D7 offline.
+- `vehicular/discrimination_analysis.py`: calibration to ≤ 0.5 FA per region-hour on B0, FA inflation, detection, gate G1.
+- Protocol draft `docs/protocols/work3_p12.md` (to freeze before runs).
+- **Moving-only V2V contacts:** `artifacts/work3/v2v/contacts_v2v_traffic42_moving.parquet`. 78 moving cohort cars present per round; 33 contacts per round; median distance 87 m; states LOS 19 % / NLOSv 47 % / NLOS 34 %.
+- **Stage tests:**
+  - Logging on/off gives identical transitions, hashes and logs.
+  - Sketch vs exact cosine: r = 0.91.
+  - The change converts vehicles as designed.
+  - In a 300-round smoke run with onset at round 200, D4r/D5 alarm 10 rounds after onset; FedAlert at native critical mass alarms constantly (calibration needed); FedDAA share 0.06 → 0.43 after onset.
+  - Logging slows runs: 300 rounds ≈ 9 min under load.
+
 ## Next
 1. Read the parking-check verdict.
    - If VEDRA changes materially: decide on a corrected confirmatory VEDRA campaign before publishing.
@@ -43,3 +58,22 @@ Single place to resume this study. VEDRA's own status stays in `fedran/docs/STAT
    - concept-change injection;
    - offline detectors D1–D7;
    - freeze the P1/P2 protocol (gates) before runs.
+
+## Parking check RESULT (2026-10-09 11:20; `artifacts/work3/parkcheck/parkcheck_analysis.json`)
+- 90/90 runs ok. The first analysis attempt failed: a missing `bdd` data link in the work3 output dirs. Link added; the analysis then ran once.
+- **Verdict: material** (M1, M3, M4) → VEDRA's numbers depend on parked cars; corrected confirmatory campaign recommended.
+
+| Measure | base (VEDRA as run) | parked off |
+|---|---|---|
+| M1 severity over MMD span | 7.7 pp [4.7, 10.8], p 0.0005 | **4.2 pp [2.6, 5.8], p 0.0004** (still supported) |
+| Day–night arrival gaps | 5.6–8.9 pp | 2.4–5.0 pp |
+| M2 collaboration benefit at 60 s (full − local) | 2.6 pp | 3.7 pp |
+| M3 share of drop closed by 30 s | 89 % | 61 % |
+| M4 day–night forgetting at 60 s | 5.5 pp | 1.5 pp |
+| M5 headroom (R_ant) | GREY 2.26 | NO-GO 0.78 |
+| Upload completion | 50 % | 94 % |
+| Absolute, full: before / arrival / dest60 | 71.7 / 68.2 / 71.4 | 73.1 / 71.4 / 72.5 |
+| Trained vehicle-rounds per run | 388 k | 56 k (332 k parked skipped) |
+
+- Reading (hypothesis): parked cars, static on region-specific data, dominated the regional servers → more specialized servers → larger arrival gaps and forgetting. Collaboration still helps, more so without them.
+- Work 3 P1/P2 uses parked-off (unchanged plan). The corrected VEDRA campaign awaits an author decision.

@@ -196,7 +196,8 @@ def prepare_warm(config_file: Path, seeds: list[int]) -> dict:
 def run_block(config_file: Path, assignment_name: str, training_seed: int,
               configuration_name: str, *, max_rounds: int | None = None,
               eval_split: str = "test", run_tag: str | None = None,
-              snapshot_every: int | None = None, diag_candidates: bool = False) -> dict:
+              snapshot_every: int | None = None, diag_candidates: bool = False,
+              log_detection: bool = False) -> dict:
     """eval_split="val" with a run_tag gives readiness runs that never touch test pools.
 
     snapshot_every saves the regional server models every that many rounds
@@ -314,6 +315,22 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
         from .parking import load as load_parked
         parked = load_parked(source, main["parked_inactive"])
         log["parked_vehicle_rounds"] = 0
+    # --- work 3: concept change (key main.concept_change) and detection logging (--log-detection)
+    from .detection_log import ConceptChange
+    concept = ConceptChange(main.get("concept_change"))
+    dlog = None
+    if log_detection:
+        from .detection_log import DetectionLogger
+        spec = main["detection"]
+        rsu_pools = {}
+        for region in REGIONS:
+            pool = load_pool(pool_dir, f"{region_domain[region]}_val", device)
+            order = np.random.default_rng(keyed_seed("work3-rsu-set", region_domain[region]) % 2**63).permutation(pool["size"])
+            pick = torch.as_tensor(order[:int(spec["rsu_set_size"])], device=device)
+            rsu_pools[region] = {"x": pool["x"][pick], "y": pool["y"][pick]}
+        dlog = DetectionLogger(model, device, keys=list(model.state_dict().keys()), cohort=cohort,
+                               contacts_file=input_path(source, spec["contacts"]), rsu_pools=rsu_pools,
+                               seed=keyed_seed("work3-sketch"), sketch_dim=int(spec.get("sketch_dim", 256)))
     # --- optional mitigations (configuration keys; all off by default)
     provenance = cfg.get("aggregation", "all") == "provenance"     # A: withhold uploads of foreign lineage
     region_cache = bool(cfg.get("region_cache"))                   # C: per-region model cache on vehicles
@@ -345,6 +362,8 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 continue
             if region in REGIONS:
                 present[vehicle] = region
+                if concept:
+                    concept.observe(vehicle, region, start)
                 if vehicle not in personal:
                     personal[vehicle] = clone_state(warm_states[region])
                     synced[vehicle] = region
@@ -390,8 +409,12 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
         for n, members in groups.items():
             xs = torch.stack([torch.stack([train_pools[p]["x"][i] for p, i in ex]) for _, ex, _ in members])
             ys = torch.stack([torch.stack([train_pools[p]["y"][i] for p, i in ex]) for _, ex, _ in members])
-            updated = local_updates(model, [personal[v] for v, _, _ in members], xs, ys, batch, lr,
-                                    logit_bias=logit_bias)
+            if concept:
+                conv = torch.tensor([v in concept.converted for v, _, _ in members], device=ys.device)
+                if bool(conv.any()):
+                    ys = torch.where(conv[:, None], concept.remap(ys), ys)
+            pre_states = [personal[v] for v, _, _ in members]
+            updated = local_updates(model, pre_states, xs, ys, batch, lr, logit_bias=logit_bias)
             for (vehicle, _, distinct), state in zip(members, updated):
                 # local_updates returns views into one stacked tensor; copying
                 # releases the stack instead of keeping it alive per vehicle.
@@ -401,6 +424,10 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 update_log[vehicle].append((start + compute_s, "local"))
                 pre_upload[vehicle] = (state, distinct)
                 log["trained_vehicle_rounds"] += 1
+            if dlog is not None:
+                dlog.after_training(r, [v for v, _, _ in members], pre_states,
+                                    [personal[v] for v, _, _ in members], xs, ys, present, synced,
+                                    published, concept.converted)
         # --- communication
         completed_downloads, completed_uploads = [], defaultdict(list)
         if alpha > 0:
@@ -454,6 +481,8 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 else:
                     log["zero_participant_aggregations"] += 1
                 published[region] = (versions[region], clone_state(servers[region]))
+        if dlog is not None:
+            dlog.after_round(r, present, synced, published, concept.converted, concept, start, evaluate)
         if snapshot_every and (r + 1) % snapshot_every == 0:
             snap_dir = (out_root / ("runs" if run_tag is None else f"runs_{run_tag}") / assignment_name
                         / f"seed{training_seed}" / configuration_name / "server_snapshots")
@@ -554,6 +583,13 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
     }
     if diag_candidates:
         manifest["diag_candidates"] = {"server_versions_scored": len(server_store)}
+    if concept:
+        manifest["concept_change"] = {"spec": main["concept_change"], "converted": len(concept.converted)}
+        save_json(run_dir / "converted.json", concept.converted)
+    if dlog is not None:
+        dlog.save(run_dir, {"spec": main["detection"], "cohort": cohort, "concept_change": main.get("concept_change"),
+                            "converted_s": concept.converted, "round_s": round_s, "t0": t0})
+        manifest["detection_logged"] = True
     save_json(run_dir / "manifest.json", manifest)
     return manifest
 
@@ -570,6 +606,8 @@ def main() -> None:
     parser.add_argument("--snapshot-every", type=int, help="save regional server models every N rounds")
     parser.add_argument("--diag-candidates", action="store_true",
                         help="also score the destination server model at each crossing evaluation time")
+    parser.add_argument("--log-detection", action="store_true",
+                        help="work 3: log detector signals (needs main.detection in the config)")
     parser.add_argument("--prepare-warm", type=int, nargs="+", metavar="SEED",
                         help="only build warm regional models for these seeds")
     args = parser.parse_args()
@@ -584,7 +622,7 @@ def main() -> None:
     manifest = run_block(args.config, args.assignment, args.seed, args.configuration,
                          max_rounds=args.max_rounds, eval_split=args.eval_split,
                          run_tag=args.run_tag, snapshot_every=args.snapshot_every,
-                         diag_candidates=args.diag_candidates)
+                         diag_candidates=args.diag_candidates, log_detection=args.log_detection)
     print(json.dumps({k: manifest[k] for k in ("rounds", "crossings", "evaluated", "log",
                                                "server_versions", "wall_clock_s")}, indent=1))
 
