@@ -76,4 +76,23 @@ Single place to resume this study. VEDRA's own status stays in `fedran/docs/STAT
 | Trained vehicle-rounds per run | 388 k | 56 k (332 k parked skipped) |
 
 - Reading (hypothesis): parked cars, static on region-specific data, dominated the regional servers → more specialized servers → larger arrival gaps and forgetting. Collaboration still helps, more so without them.
+- P1/P2 frozen and launched 2026-10-09 11:25 (commit 7e6f57c). **Attempt 1: 20/24 failed with CUDA OOM.** Each logging run needs about 12–14 GB; 6 ran in parallel while another user held 12.8 GB of GPU 1. Log kept as `scratch/logs/p12_attempt1_oom.log`. **Relaunched 2026-10-10 11:52 with 4 in parallel;** finished runs are skipped (deterministic re-run, protocol unchanged).
 - Work 3 P1/P2 uses parked-off (unchanged plan). The corrected VEDRA campaign awaits an author decision.
+
+## P1/P2 RESULT (2026-10-10 18:33; `artifacts/work3/p12/p12_analysis.json`)
+- **Run history:** attempt 2 also failed. The cause was a GPU memory leak in the logger: views kept whole group tensors alive. Fixed in `294d411` (copies; simulation identical; logged values bit-identical except exact cosine ≤ 6e-8). All 24 runs ok; the analysis ran once.
+- **GATE G1: PROBLEM, NO REMEDY.**
+  - **Problem:** FedAlert (calibrated to 0.44 FA per region-hour on B0) gives 6.3–7.0 on day–night → inflation ×12; magnitude ×3.5. FedAlert at native settings alarms 14 times per region-hour everywhere.
+  - **No remedy:** V2V statistics inflate too: D4 ×20 (FA 2.0–2.2/rh), D4r ×12.5, D5 location-conditioned ×13. Conditioning on location as defined did not help.
+  - **Detection of truck→car at matched FA is weak for all detectors.** On B2: D4 0.83 (but with high FA), FedAlert 0.50, D7 0.50, D4r/D5 0.42, D3 0.08, D2 RSU 0.00, D6 FedDAA 0.00 (FedDAA and RSU do not inflate, but do not detect).
+  - Inflation ratios rest on small B0 counts (ε = 1/9). The absolute FA rates are the robust part: ~0 on B0 vs 1–7 per region-hour on day–night.
+- **Exploratory, post hoc** (`helpers/x1_explore.sh`; same logs, not confirmatory): gating out vehicles within K rounds after a crossing, and requiring both V2V updates to be fresh.
+
+  | Gate | FedAlert | D5 | D3 |
+  |---|---|---|---|
+  | K = 0 (fresh V2V updates only) | ×15 | ×8 | — |
+  | K = 6 | ×12 | ×5.5 | ×1.5, detection ≈ 0 |
+  | K = 12 | ×2.7, B0 FA rises to 1.4 | ×4.5 | — |
+
+  Partial relief only. FedAlert stays inflated long after crossings, probably because each vehicle's baseline comes from the region where it calibrated. V2V disagreement stays higher within regions in day–night assignments.
+- **Status:** awaiting the author's direction on the redesign (see chat 2026-10-10).
