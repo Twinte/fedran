@@ -213,3 +213,22 @@ Thesis (qualificação already defended): FedAlert (RQ1, ISCC 2026) · ALFadapt 
 
 ### 6.3 Decision after headroom (2026-10-09)
 - Author + Claude: do **not** build a mitigation method for location-induced drift (little room, simple prefetch wins, crowded literature). Pivot to **drift discrimination: which drifts deserve adaptation** under realistic mobility. Draft plan `docs/protocols/work3_drift_discrimination_plan.md` (lit table, H1–H3, detectors D1–D7 incl. location-conditioned V2V statistic, gates). Open decisions listed in its §7. FedAlert / Ch. 6 V2V detector code is not on galactus (ask author).
+
+### 6.4 Work 3 P0 started (2026-10-09) — and a VEDRA modelling issue found
+- Author: advisors agree with the reframing; FedAlert code = github.com/Twinte/FedAlert (client: grad-norm Z-score 1.8 + CUSUM on loss δ 0.05 h 5 vs calibrated baseline; server: critical mass 10 %, L2 divergence > 0.002 on ≤ 3 alerted clients, 15-round trimmed-mean recovery, 10-round cooldown).
+- V2V link model chosen (Claude, author delegated): 3GPP TR 37.885 Urban V2V (ns-3 constants), 5.9 GHz, 23 dBm, −85 dBm sensitivity, same street (OSM way id before '#') → LOS/NLOSv with P_LOS = min(1, 1.05 e^−0.0114d), other streets → NLOS. Median reach ≈ 77 m NLOS, ≈ 580 m NLOSv. `vehicular/v2v.py` (fedran_dev, uncommitted) → `inputs/contacts_v2v.parquet` (seed 42: 2.88 M contacts, ~4,000/round, 539 cohort vehicles present per round).
+- **Finding:** 81 % of V2V contacts are < 5 m apart: parked cars stacked in parking areas (speed 0, same lane). **85 % of cohort vehicle-seconds are parked (stopped ≥ 10 min)**; 666/1000 cohort cars park ≥ 60 s. VEDRA's schedule gives observations to every present vehicle regardless of speed, so parked cars keep "observing", training, uploading and using RSU capacity. Crossings themselves are by moving cars; impact exposure shares (4.7 % of cohort time within 120 s of a crossing, 0.6 % degraded) use all cohort time as denominator → for driving time they would be ~6–7× larger. Needs an author decision before continuing (see chat 2026-10-09).
+- 2026-10-09: work 3 moved to its own checkout `~/ResearchFL/fedran_work3` (branch `work3`, outputs `artifacts/work3/`); its status is `docs/STATUS_work3.md` there (local copy: Projetos/work3_drift_discrimination/STATUS_work3.md). Parking check running there.
+- **2026-10-09 parking check (work 3 checkout, validation pools, exploratory; `fedran_work3/artifacts/work3/parkcheck/parkcheck_analysis.json`): MATERIAL.**
+  - Severity relation still supported but smaller: 7.7 → 4.2 pp over the MMD span (p 0.0004).
+  - Day–night arrival gaps 5.6–8.9 → 2.4–5.0 pp.
+  - Forgetting 5.5 → 1.5 pp; share of drop closed by 30 s 89 % → 61 %.
+  - Collaboration benefit 2.6 → 3.7 pp; upload completion 50 → 94 %; headroom GREY → NO-GO.
+  - **VEDRA's paper numbers depend on parked cars learning: a corrected confirmatory campaign (frozen, test pools) is recommended before publication.** Details: fedran_work3/docs/STATUS_work3.md.
+
+## 7. Corrected campaign — parked cars switched off (2026-10-10)
+- Author approved. Protocol `docs/protocols/vedra_corrected_freeze.md` frozen and pushed (**43aa145**) before any test run. `main` was fast-forwarded to `work3` (work-3 keys off by default).
+- **Configs:** `configs/vehicular/main_most{,_traffic43,_traffic44}_corrected.json` + `main_most_corrected_park300.json`; hashes in `CORRECTED_FROZEN_SHA256`. Outputs in `artifacts/vehicular/main_most*_corrected*/`.
+- **Pre-freeze checks:** parked share 85.4–85.6 % (300 s rule 85.3 %); identity without parking = shared replication; smoke upload completion 0.94; tests 84 pass.
+- **Runs:** 243 primary + 54 sensitivity, GPU 1, 4 parallel. Started 2026-10-10 19:03. Script `scratch/corrected.sh`, log `scratch/logs/corrected.log`; the analysis runs automatically → `artifacts/vehicular/corrected_analysis.json`.
+- **Check progress:** `grep -c "^ok " scratch/logs/corrected.log` (297 expected).
