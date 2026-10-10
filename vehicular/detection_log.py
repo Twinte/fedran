@@ -126,7 +126,8 @@ class DetectionLogger:
             self.rows["proto_sum"].append(ps.astype(np.float32))
             self.rows["proto_n"].append(pn.astype(np.int16))
             self.rows["sketch"].append(sketch[i].cpu().numpy().astype(np.float16))
-            self.latest[v] = (r, delta[i].detach(), sketch[i].detach())
+            # clone: a view would keep the whole group tensor alive on the GPU (memory leak)
+            self.latest[v] = (r, delta[i].detach().clone(), sketch[i].detach().clone())
 
     @torch.no_grad()
     def after_round(self, r: int, present: dict, synced: dict, published: dict, converted: dict,
