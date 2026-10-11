@@ -286,3 +286,9 @@ Thesis (qualificação already defended): FedAlert (RQ1, ISCC 2026) · ALFadapt 
   - Per crossing, day–night vs full at 60 s: A +3.9 [0.2, 7.5], B +1.1, C +0.6, partial −0.2; same lighting A −3.6 [−4.9, −2.3].
   - The provenance reversal and the specialization trade-off are reproduced; forgetting with A is 12–21 pp.
   - Paper mitigation section, table, fig_time, fig_mitigation_impact, guidelines 3–4, lessons, limitations and conclusion updated (figures via `impact_figures --corrected`, `paper_figures --only absolute_time_corrected`; commit e4960d9).
+- **2026-10-11 provenance clarification** (author question):
+  - Frozen dest_60 counts all uncensored crossings, including vehicles that have already left. The per-crossing panel counts only vehicles still in the destination (~71 %).
+  - Provenance per assignment, all crossings: −5.5 … +4.4 pp, SD 3.1, 7/9 negative → wide CI.
+  - Vehicles that left before 60 s lose in all 9 assignments (−1.0 … −8.3 pp).
+  - The day–night gain is mostly cNight_rDay: +6.7 for vehicles that stayed, +4.4 over all crossings. cDay_rNight: +1.0 stayed, −1.7 all.
+  - Paper caption, mitigation paragraphs, lesson, guideline 3 and conclusion qualified accordingly; `vedra_overleaf.zip` rebuilt.
