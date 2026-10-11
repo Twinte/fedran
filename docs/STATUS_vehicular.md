@@ -232,3 +232,18 @@ Thesis (qualificação already defended): FedAlert (RQ1, ISCC 2026) · ALFadapt 
 - **Pre-freeze checks:** parked share 85.4–85.6 % (300 s rule 85.3 %); identity without parking = shared replication; smoke upload completion 0.94; tests 84 pass.
 - **Runs:** 243 primary + 54 sensitivity, GPU 1, 4 parallel. Started 2026-10-10 19:03. Script `scratch/corrected.sh`, log `scratch/logs/corrected.log`; the analysis runs automatically → `artifacts/vehicular/corrected_analysis.json`.
 - **Check progress:** `grep -c "^ok " scratch/logs/corrected.log` (297 expected).
+
+### 7.1 Corrected campaign RESULT (2026-10-11 03:16; `artifacts/vehicular/corrected_analysis.json`)
+- 297/297 runs ok, 0 failed; the analysis ran once.
+- **Primary: SUPPORTED, 3.7 pp over the MMD span [0.9, 6.5], p = 0.017** (replication 7.0 [3.4, 10.5], p 0.003).
+  - Assignment values change by −1.45 pp on average vs the replication [−2.5, −0.4].
+  - Day–night pairs ≈ 4.1–4.4 pp (were 6.2–7.9).
+  - Without difficulty: 3.75 [1.2, 6.3], p 0.010. Spearman 0.58 (p 0.10). Per direction inconclusive.
+- **Local vehicles:** 4.1 pp [1.1, 7.2], p 0.016, identical to the replication → collaborating vehicles are no longer more severe than local ones. "Collaboration amplifies severity" does not hold in the corrected setup.
+- **Collaboration benefit (full − local, absolute), 9/9 assignments positive at every time:** before +2.2, arrival +2.5, 30 s +3.2, 60 s +3.0 [1.8, 4.1], 120 s +2.7 pp (replication: arrival 0.0, 60 s +1.9).
+- **Parking-threshold sensitivity (traffic 42):** 60 s 3.70 vs 300 s 3.71 pp → robust.
+- **Process:** trained 56 k vs parked 332 k vehicle-rounds per run; uploads 94 % complete.
+- **Impact (descriptive; to examine before quoting):**
+  - Day–night per-crossing mean arrival gap 4.2 pp, but 56 % of crossings > 10 pp at arrival (p90 19 pp). The distribution looks bimodal by direction — check.
+  - Same light ~0; adjacent 1.8 pp, 17 % > 10 pp.
+  - Exposure on **driving time:** 33 % of driving time is within 120 s after a crossing; degraded (> 10 pp) 15.6 % of driving time in day–night assignments (local 18.5 %). On all cohort time: 2.2 %.
