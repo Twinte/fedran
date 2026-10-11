@@ -246,15 +246,20 @@ def main() -> None:
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--lang", choices=sorted(TEXT), default="en")
+    parser.add_argument("--corrected", action="store_true",
+                        help="use the impact characterization of the corrected campaign (parked cars switched off)")
     args = parser.parse_args()
-    r = json.loads((args.root / "artifacts/vehicular/impact/impact_analysis.json").read_text())
+    if args.corrected:
+        r = json.loads((args.root / "artifacts/vehicular/corrected_analysis.json").read_text())["secondary"]["impact"]
+    else:
+        r = json.loads((args.root / "artifacts/vehicular/impact/impact_analysis.json").read_text())
     args.out.mkdir(parents=True, exist_ok=True)
     if args.lang == "pt":
         plt.rcParams["axes.formatter.use_locale"] = False
     for f in (anatomy, distribution, duration, classes):
         f(r, args.out, args.lang)
     mpath = args.root / "artifacts/vehicular/impact/impact_mitigation.json"
-    if mpath.is_file():
+    if mpath.is_file() and not args.corrected:
         mitigation(json.loads(mpath.read_text()), args.out, args.lang)
 
 

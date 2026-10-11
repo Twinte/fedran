@@ -334,6 +334,40 @@ def pipeline(root: Path, out: Path) -> None:
     print("saved fig_pipeline")
 
 
+def severity_corrected(root: Path, out: Path) -> None:
+    """Primary outcome: corrected campaign, parked cars off (black); replication and extension,
+    both run with parked cars learning (grey)."""
+    cor = json.loads((root / "artifacts/vehicular/corrected_analysis.json").read_text())
+    rep = json.loads((root / "artifacts/vehicular/replication_analysis.json").read_text())
+    ext = json.loads((root / "artifacts/vehicular/ext_analysis.json").read_text())
+    md, p, s = cor["metadata"], cor["primary"], cor["secondary"]
+    names = sorted(md, key=lambda a: md[a]["mmd"])
+    x = np.array([md[a]["mmd"] for a in names])
+    fig, ax = plt.subplots(figsize=(COL_W, 2.6))
+    ax.axhline(0, color=GRID, lw=0.8, zorder=0)
+    ax.scatter(x, [rep["primary"]["assignment_values_pp"][a] for a in names], marker="x", s=16, color=MUTED,
+               linewidth=0.9, zorder=2, label="before correction (replication)")
+    em = {a: m for a, m in ext["metadata"].items() if a.startswith("x_")}
+    ax.scatter([em[a]["mmd"] for a in em], [ext["prediction"]["assignments"][a]["observed"] for a in em], marker="o",
+               s=16, facecolor="white", edgecolor=MUTED, linewidth=0.8, zorder=2, label="extension (before correction)")
+    yc = [s["primary_from_city_street"]["values"][a] for a in names]
+    yr = [s["primary_from_residential"]["values"][a] for a in names]
+    y = [p["assignment_values_pp"][a] for a in names]
+    for xi, a, b in zip(x, yc, yr):
+        ax.plot([xi, xi], [a, b], color=GRID, lw=0.8, zorder=1)
+    ax.scatter(x, yc, marker="^", s=20, color=SERIES[0], edgecolor="white", linewidth=0.6, zorder=3, label="from city street")
+    ax.scatter(x, yr, marker="s", s=16, color=SERIES[1], edgecolor="white", linewidth=0.6, zorder=3, label="from residential")
+    ax.scatter(x, y, marker="o", s=30, color=INK, edgecolor="white", linewidth=0.8, zorder=4, label="corrected, both directions")
+    f = p["fit"]
+    dbar = np.mean([md[a]["difficulty"] for a in names])
+    xs = np.linspace(0.045, 0.27, 50)
+    ax.plot(xs, f["intercept"]["beta"] + f["mmd"]["beta"] * xs + f["difficulty"]["beta"] * dbar, color=INK, lw=1.2, zorder=2)
+    ax.set_xlabel("Region difference (ResNet-18 MMD)")
+    ax.set_ylabel("Arrival gap vs. control (pp)")
+    ax.legend(fontsize=5.6, loc="upper left", handletextpad=0.3, borderaxespad=0.2)
+    save(fig, out, "fig_severity")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("."))
@@ -341,8 +375,8 @@ def main() -> None:
     parser.add_argument("--only", nargs="*", help="figure functions to run (default: all)")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    for f in (direction, local_lr, scenario, pipeline, severity, absolute_time, direction_replication):
-        if not args.only or f.__name__ in args.only:
+    for f in (direction, local_lr, scenario, pipeline, severity, absolute_time, direction_replication, severity_corrected):
+        if (not args.only and f is not severity_corrected) or (args.only and f.__name__ in args.only):
             f(args.root, args.out)
 
 

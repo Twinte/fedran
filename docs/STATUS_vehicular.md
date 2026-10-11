@@ -266,3 +266,10 @@ Thesis (qualificação already defended): FedAlert (RQ1, ISCC 2026) · ALFadapt 
 
   - Reading: the average shrinks because short-stay returns often go back to a region the model still fits (big gains). First entries cost more than in the replication.
   - Paper: report first entries vs returns, not only the mean. These raw gaps include domain-difficulty differences; inference stays on the control-adjusted primary.
+- **2026-10-11 paper revision:**
+  - `vedra_article.tex` revised to the corrected campaign; backup `vedra_article.backup-2026-10-11.tex`.
+  - Figures regenerated in `artifacts/vehicular/figures_corrected/` (`impact_figures --corrected`, `paper_figures --only severity_corrected`). Copied to the paper folder; old figures kept in `figures_before_parking_correction/`.
+  - Post hoc numbers: `vehicular/corrected_numbers.py` → `artifacts/vehicular/corrected_numbers.json`.
+    - LOO 3.3–4.3 pp; p 0.065 / 0.071 without cDay_rNight / cNight_rDay.
+    - Theil–Sen 3.8 [−0.5, 5.7]; ResNet-50 3.5 [1.0, 6.0], p 0.014; pooled RGB inconclusive; label TV p 0.83.
+  - Mitigation, extension and direction-campaign sections are labelled as run before the parking correction. Mitigation rerun in the corrected setup is pending an author decision.
