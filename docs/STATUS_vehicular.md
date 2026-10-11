@@ -274,3 +274,15 @@ Thesis (qualificação already defended): FedAlert (RQ1, ISCC 2026) · ALFadapt 
     - Theil–Sen 3.8 [−0.5, 5.7]; ResNet-50 3.5 [1.0, 6.0], p 0.014; pooled RGB inconclusive; label TV p 0.83.
   - Mitigation, extension and direction-campaign sections are labelled as run before the parking correction. Mitigation rerun in the corrected setup is pending an author decision.
 - **2026-10-11 corrected mitigation study:** protocol `docs/protocols/mitigation_corrected_freeze.md` frozen and pushed before runs. Config `main_most_corrected_mitig.json`; hashes in `MITIGATION_CORRECTED_FROZEN_SHA256`. 108 runs launched; log `scratch/logs/mitigation_corrected.log`; the analysis runs automatically → `artifacts/vehicular/mitigation_corrected_analysis.json` + `artifacts/vehicular/impact/impact_mitigation_corrected.json`.
+- **Corrected mitigation RESULT (2026-10-11 10:17; `artifacts/vehicular/mitigation_corrected_analysis.json`):** 108/108 runs ok.
+
+  | Strategy | dest_60 vs full | Verdict | Original verdict |
+  |---|---|---|---|
+  | B severity-aware | +0.33 [0.06, 0.60], 9/9 | **improves** | no clear diff. |
+  | C cache | −0.03 [−0.20, 0.14] | no clear diff. | improves |
+  | Partial | +0.02 | no clear diff. | no clear diff. |
+  | A provenance | −2.11 [−4.51, 0.29]; arrival 63.8 vs 70.3 | no clear diff. | no clear diff. |
+
+  - Per crossing, day–night vs full at 60 s: A +3.9 [0.2, 7.5], B +1.1, C +0.6, partial −0.2; same lighting A −3.6 [−4.9, −2.3].
+  - The provenance reversal and the specialization trade-off are reproduced; forgetting with A is 12–21 pp.
+  - Paper mitigation section, table, fig_time, fig_mitigation_impact, guidelines 3–4, lessons, limitations and conclusion updated (figures via `impact_figures --corrected`, `paper_figures --only absolute_time_corrected`; commit e4960d9).
