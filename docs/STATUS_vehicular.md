@@ -247,3 +247,22 @@ Thesis (qualificação already defended): FedAlert (RQ1, ISCC 2026) · ALFadapt 
   - Day–night per-crossing mean arrival gap 4.2 pp, but 56 % of crossings > 10 pp at arrival (p90 19 pp). The distribution looks bimodal by direction — check.
   - Same light ~0; adjacent 1.8 pp, 17 % > 10 pp.
   - Exposure on **driving time:** 33 % of driving time is within 120 s after a crossing; degraded (> 10 pp) 15.6 % of driving time in day–night assignments (local 18.5 %). On all cohort time: 2.2 %.
+- **Direction check (2026-10-11; descriptive, per crossing, strict day↔night = cDay_rNight + cNight_rDay; raw gap = source before − destination arrival).** The 56 % > 10 pp figure is correct: the corrected collaborating distribution is bimodal, not uniformly smaller.
+
+  | Corrected, collaborating | Mean | Median | > 10 pp | < −10 pp (gain) |
+  |---|---|---|---|---|
+  | All | 4.2 | 12.5 | 56 % | 25 % |
+  | Leaving night | 7.5 | — | 58 % (> 20: 17 %) | 10 % |
+  | Entering night | 0.9 | — | 55 % | 41 % |
+
+  - Replication collaborating was near-unimodal: mean 7.7, 44 % > 10, 4 % < −10. Local vehicles (both setups, identical) are bimodal: 56 % > 10, 35 % < −10.
+  - **Explained by returns:**
+
+    | Crossing type | Share | Corrected | Replication |
+    |---|---|---|---|
+    | First entry | 32 % | mean 10.5 pp, 78 % > 10, 11 % gains | mean 11.0, 57 % > 10 |
+    | Return | 68 % | mean 1.2, 46 % > 10, 32 % gains | — |
+    | Return after a source stay < 300 s | — | mean ≈ 0–1, a third gain > 10 pp | — |
+
+  - Reading: the average shrinks because short-stay returns often go back to a region the model still fits (big gains). First entries cost more than in the replication.
+  - Paper: report first entries vs returns, not only the mean. These raw gaps include domain-difficulty differences; inference stays on the control-adjusted primary.
