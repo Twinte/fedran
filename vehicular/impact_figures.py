@@ -258,8 +258,9 @@ def main() -> None:
         plt.rcParams["axes.formatter.use_locale"] = False
     for f in (anatomy, distribution, duration, classes):
         f(r, args.out, args.lang)
-    mpath = args.root / "artifacts/vehicular/impact/impact_mitigation.json"
-    if mpath.is_file() and not args.corrected:
+    mpath = args.root / ("artifacts/vehicular/impact/impact_mitigation_corrected.json" if args.corrected
+                         else "artifacts/vehicular/impact/impact_mitigation.json")
+    if mpath.is_file():
         mitigation(json.loads(mpath.read_text()), args.out, args.lang)
 
 

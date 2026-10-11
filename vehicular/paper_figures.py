@@ -230,10 +230,16 @@ def severity(root: Path, out: Path) -> None:
     save(fig, out, "fig_severity")
 
 
-def absolute_time(root: Path, out: Path) -> None:
+def absolute_time_corrected(root: Path, out: Path) -> None:
+    """As absolute_time, for the corrected mitigation study (parked cars switched off)."""
+    absolute_time(root, out, "artifacts/vehicular/mitigation_corrected_analysis.json", "Full")
+
+
+def absolute_time(root: Path, out: Path, source: str = "artifacts/vehicular/mitigation_analysis.json",
+                  full_label: str = "Full (shared init.)") -> None:
     """Absolute destination accuracy after a crossing: local, corrected collaboration and mitigations (traffic 42)."""
-    m = json.loads((root / "artifacts/vehicular/mitigation_analysis.json").read_text())["levels_pct"]
-    series = [("local", "Local"), ("full_nominal", "Full (shared init.)"), ("partial_nominal", "Partial"),
+    m = json.loads((root / source).read_text())["levels_pct"]
+    series = [("local", "Local"), ("full_nominal", full_label), ("partial_nominal", "Partial"),
               ("severity_nominal", "B: severity-aware"), ("provenance_nominal", "A: provenance aggr."),
               ("cache_nominal", "C: per-region cache")]
     colours = SERIES + ["#008300"]
@@ -375,8 +381,9 @@ def main() -> None:
     parser.add_argument("--only", nargs="*", help="figure functions to run (default: all)")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    for f in (direction, local_lr, scenario, pipeline, severity, absolute_time, direction_replication, severity_corrected):
-        if (not args.only and f is not severity_corrected) or (args.only and f.__name__ in args.only):
+    corrected = (severity_corrected, absolute_time_corrected)
+    for f in (direction, local_lr, scenario, pipeline, severity, absolute_time, direction_replication) + corrected:
+        if (not args.only and f not in corrected) or (args.only and f.__name__ in args.only):
             f(args.root, args.out)
 
 
