@@ -273,3 +273,4 @@ Thesis (qualificação already defended): FedAlert (RQ1, ISCC 2026) · ALFadapt 
     - LOO 3.3–4.3 pp; p 0.065 / 0.071 without cDay_rNight / cNight_rDay.
     - Theil–Sen 3.8 [−0.5, 5.7]; ResNet-50 3.5 [1.0, 6.0], p 0.014; pooled RGB inconclusive; label TV p 0.83.
   - Mitigation, extension and direction-campaign sections are labelled as run before the parking correction. Mitigation rerun in the corrected setup is pending an author decision.
+- **2026-10-11 corrected mitigation study:** protocol `docs/protocols/mitigation_corrected_freeze.md` frozen and pushed before runs. Config `main_most_corrected_mitig.json`; hashes in `MITIGATION_CORRECTED_FROZEN_SHA256`. 108 runs launched; log `scratch/logs/mitigation_corrected.log`; the analysis runs automatically → `artifacts/vehicular/mitigation_corrected_analysis.json` + `artifacts/vehicular/impact/impact_mitigation_corrected.json`.
