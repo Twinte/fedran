@@ -96,3 +96,44 @@ Single place to resume this study. VEDRA's own status stays in `fedran/docs/STAT
 
   Partial relief only. FedAlert stays inflated long after crossings, probably because each vehicle's baseline comes from the region where it calibrated. V2V disagreement stays higher within regions in day–night assignments.
 - **Status:** awaiting the author's direction on the redesign (see chat 2026-10-10).
+
+## Redesign after G1 (author approved 2026-10-11: "go ahead with the redesign and the class check")
+
+### Class-support check (BDD100K crop index, all splits; `artifacts/work3/classcheck/bdd_class_support.json`)
+- **No class is absent** from any scene or time of day; scenes differ only in proportions.
+  - Pedestrians: 12.5 % of crops in city day, 5.5 % in city night, 1.1–3.5 % in residential, 0.6–1.7 % on highway.
+  - Rider, bicycle and motorcycle stay below 1 % everywhere; train is about 0.01 %.
+- **Reading:** BDD100K offers rare-class shift, not new classes. A "never seen class" axis needs another dataset (e.g. IDD: auto-rickshaw, animal) or artificial withholding. Not part of the redesign.
+
+### Development findings (exploratory, on P1/P2 logs)
+- **Causes of inflation:**
+  1. FedAlert's per-vehicle baseline comes from the start region. Training loss is ~0.9 in night residential data vs 0.35–0.6 elsewhere.
+  2. The V2V 3-round window gives 2–5 synced residential pairs per round, so the estimate is noisy and its noise depends on the region.
+  3. Loss rises during 07:00–07:30, so a fixed burn-in reference is biased.
+- **Context-aware detectors** (`vehicular/detectors_ctx.py`, commit c010869): per-(vehicle, region) FedAlert baselines on synced rounds (D1c); count-window V2V IQR (last 30 contacts; D4c / D5c); robust rolling Z over [r−360, r−60) (D3c–D5c).
+  - On the P1/P2 logs, B2 inflation: D1c 2.1 (residual alarms all in residential), D3c 2.0, D4c / D5c 1.5.
+  - Detection of truck→car: 0 for all.
+- **Truck→car is negligible:** on warm models it moves accuracy by −0.6 to +0.4 pp (trucks are 1–4 % of crops), far below the location drift (day–night arrival gap 4.2 pp). P1/P2 tested detection on a change that barely changes the model.
+- **Strength candidates** (warm models, validation pools; `artifacts/work3/strength/strength_candidates.json`), accuracy drop per domain:
+
+  | Swap | Accuracy drop | Labels changed |
+  |---|---|---|
+  | pedestrian ↔ truck | 0.7–11.4 pp | 2–17 % |
+  | light ↔ sign | 15–32 pp | 20–38 % |
+  | car ↔ truck | 39–74 pp | 52–78 % |
+
+  Merges (truck→car, pedestrian→car) barely move accuracy; macro accuracy is not a usable strength measure for merges.
+- **Traffic 43 setup:** `configs/work3/vedra_shared_parked_t43.json` (parked intervals copied from VEDRA corrected, same hash). V2V moving contacts `contacts_v2v_traffic43_moving.parquet`: 34 contacts per round, LOS 20 / NLOSv 47 / NLOS 33 % (traffic 42: 33, 19 / 47 / 34).
+- **Development runs** `dev_s2` (S2 swap; B1 / B2a / B2b; traffic 42 seeds 1–2; 6 runs) launched 11:28 to check the detectors respond before freezing.
+- **Draft protocol:** `docs/protocols/work3_p12bis.md`. Analysis: `vehicular/discrimination_bis.py`. Prep script: `helpers/s15_bis_prepare.sh`.
+- **Development results** (dev_s2, S2): measured strength 12–35 pp.
+
+  | Detector | B2 inflation | Detection B2 | Detection B1 |
+  |---|---|---|---|
+  | FedAlert | ×12 | 1.00 | — |
+  | D1c, 10-round baseline | ×2.1 | 0.75 | 1.00 |
+  | D4c / D5c | ×1.5 | 0.50 | — |
+
+  D4c / D5c detect 6/6 in city and 0/6 in residential, where contacts are sparse.
+- **Tuning grid** (listed in the protocol): adopted D1c baseline 20 rounds (inflation ×1.0, same detection). V2V settings unchanged.
+- **P1/P2-bis:** freeze, commit and push, then launch 78 runs (8 parallel, GPU 1). The analysis runs automatically → `artifacts/work3/p12bis/p12bis_analysis.json`. Log: `scratch/logs/p12bis.log`.

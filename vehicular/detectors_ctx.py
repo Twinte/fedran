@@ -10,7 +10,7 @@ P1/P2 showed three sources of false alarms under location drift (docs/STATUS_wor
 The variants below change only these three things.
 
   D1c fedalert_ctx  FedAlert with one baseline per (vehicle, region), built from the vehicle's first
-                    CALIB trained rounds in the region after it took the region's model ("synced");
+                    CALIB (20) trained rounds in the region after it took the region's model ("synced");
                     only synced rounds are evaluated; the CUSUM restarts at every new visit. The
                     server rule (critical mass + divergence check) and re-baselining after an alarm
                     are FedAlert's.
@@ -29,9 +29,10 @@ from collections import defaultdict
 
 import numpy as np
 
-from .detectors import BURN_IN, CALIB, QUIET, RECAL, REGIONS, RunLog, alarms
+from .detectors import BURN_IN, QUIET, RECAL, REGIONS, RunLog, alarms
 
 N_CONTACTS, REF, GAP, MIN_REF = 30, 360, 60, 60
+CALIB = 20             # D1c baseline rounds (FedAlert native: 10); set in the development stage, see work3_p12bis.md
 
 
 def rolling_z(x: np.ndarray, ref: int = REF, gap: int = GAP) -> np.ndarray:
