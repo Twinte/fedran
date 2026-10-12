@@ -1,0 +1,40 @@
+== D1_fedalert tau 0.58  chance of >=1 false alarm in a 20-min window: B0 0.15 B1 0.30 B2a 0.87 B2b 0.90
+== D1c_fedalert tau 0.68  chance of >=1 false alarm in a 20-min window: B0 0.14 B1 0.12 B2a 0.15 B2b 0.07
+== D2_rsu_ph tau 19.987211466179463  chance of >=1 false alarm in a 20-min window: B0 0.12 B1 0.15 B2a 0.17 B2b 0.11
+== D5c_v2v_located tau 4.5373611249272585  chance of >=1 false alarm in a 20-min window: B0 0.00 B1 0.04 B2a 0.04 B2b 0.02
+D1_fedalert      S1 B1  city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 75.0s
+D1c_fedalert     S1 B1  city 6/6 resi 3/6 | t42 3/6 t43 6/6 | median delay 40.0s
+D2_rsu_ph        S1 B1  city 6/6 resi 5/6 | t42 5/6 t43 6/6 | median delay 100.0s
+D5c_v2v_located  S1 B1  city 4/6 resi 0/6 | t42 2/6 t43 2/6 | median delay 175.0s
+D1_fedalert      S1 B2a city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 85.0s
+D1c_fedalert     S1 B2a city 6/6 resi 1/6 | t42 3/6 t43 4/6 | median delay 50.0s
+D2_rsu_ph        S1 B2a city 6/6 resi 0/6 | t42 3/6 t43 3/6 | median delay 60.0s
+D5c_v2v_located  S1 B2a city 3/6 resi 1/6 | t42 2/6 t43 2/6 | median delay 35.0s
+D1_fedalert      S1 B2b city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 20.0s
+D1c_fedalert     S1 B2b city 6/6 resi 3/6 | t42 4/6 t43 5/6 | median delay 130.0s
+D2_rsu_ph        S1 B2b city 6/6 resi 0/6 | t42 3/6 t43 3/6 | median delay 545.0s
+D5c_v2v_located  S1 B2b city 0/6 resi 0/6 | t42 0/6 t43 0/6 | median delay Nones
+D1_fedalert      S2 B1  city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 70.0s
+D1c_fedalert     S2 B1  city 6/6 resi 5/6 | t42 5/6 t43 6/6 | median delay 30.0s
+D2_rsu_ph        S2 B1  city 6/6 resi 4/6 | t42 4/6 t43 6/6 | median delay 65.0s
+D5c_v2v_located  S2 B1  city 4/6 resi 0/6 | t42 2/6 t43 2/6 | median delay 475.0s
+D1_fedalert      S2 B2a city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 30.0s
+D1c_fedalert     S2 B2a city 6/6 resi 4/6 | t42 5/6 t43 5/6 | median delay 30.0s
+D2_rsu_ph        S2 B2a city 6/6 resi 0/6 | t42 3/6 t43 3/6 | median delay 40.0s
+D5c_v2v_located  S2 B2a city 4/6 resi 0/6 | t42 2/6 t43 2/6 | median delay 375.0s
+D1_fedalert      S2 B2b city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 0.0s
+D1c_fedalert     S2 B2b city 6/6 resi 2/6 | t42 3/6 t43 5/6 | median delay 0.0s
+D2_rsu_ph        S2 B2b city 6/6 resi 0/6 | t42 3/6 t43 3/6 | median delay 90.0s
+D5c_v2v_located  S2 B2b city 5/6 resi 0/6 | t42 2/6 t43 3/6 | median delay 110.0s
+D1_fedalert      S3 B1  city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 15.0s
+D1c_fedalert     S3 B1  city 5/6 resi 6/6 | t42 5/6 t43 6/6 | median delay 80.0s
+D2_rsu_ph        S3 B1  city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 205.0s
+D5c_v2v_located  S3 B1  city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 40.0s
+D1_fedalert      S3 B2a city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 60.0s
+D1c_fedalert     S3 B2a city 4/6 resi 6/6 | t42 4/6 t43 6/6 | median delay 90.0s
+D2_rsu_ph        S3 B2a city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 195.0s
+D5c_v2v_located  S3 B2a city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 70.0s
+D1_fedalert      S3 B2b city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 0.0s
+D1c_fedalert     S3 B2b city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 20.0s
+D2_rsu_ph        S3 B2b city 5/6 resi 6/6 | t42 6/6 t43 5/6 | median delay 200.0s
+D5c_v2v_located  S3 B2b city 6/6 resi 6/6 | t42 6/6 t43 6/6 | median delay 55.0s

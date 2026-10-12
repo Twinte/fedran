@@ -137,3 +137,33 @@ Single place to resume this study. VEDRA's own status stays in `fedran/docs/STAT
   D4c / D5c detect 6/6 in city and 0/6 in residential, where contacts are sparse.
 - **Tuning grid** (listed in the protocol): adopted D1c baseline 20 rounds (inflation ×1.0, same detection). V2V settings unchanged.
 - **P1/P2-bis:** freeze, commit and push, then launch 78 runs (8 parallel, GPU 1). The analysis runs automatically → `artifacts/work3/p12bis/p12bis_analysis.json`. Log: `scratch/logs/p12bis.log`.
+
+## P1/P2-bis RESULT (runs 2026-10-11 12:10–15:18; 78/78 ok; `artifacts/work3/p12bis/p12bis_analysis.json`, frozen at 042bfe8)
+- **GATE G1-bis: PARTIAL** — context-aware detectors separate only gross real changes by the frozen rule.
+  - D1c is the only context detector reaching the remedy, at S3: B2 inflation 0.83, detection 0.92.
+  - D1c detection at S2 is 0.75 and at S1 0.67, just below 0.80.
+- **Replication of the original detectors:**
+
+  | Detector | B2 inflation | Notes |
+  |---|---|---|
+  | FedAlert | ×11.8 | replicated; 6–7 FA per region-hour; a false alarm falls in a 20-min window by chance 87–90 % of the time on B2, so its 100 % detection is mostly chance |
+  | D4 fleet-wide V2V | ×11 | — |
+  | D4r / D5 | ×1.3–1.4 | P1/P2 gave ×12–13: did NOT replicate; the P1/P2 ratios rested on B0 ≈ 0 with ε = 1/9 |
+
+- **Context detectors:**
+  - **D1c:** FA 0.22–0.50 per region-hour on every background (B0 0.44); chance hit 7–15 %.
+  - **D4c / D5c:** inflation ×4.0 / ×2.5 by the frozen ratio, but absolute FA 0.06–0.22 per region-hour with B0 = 0, so the ratio is unstable at zero denominators. Detection S1 0.17, S2 0.375, S3 1.0. Even judged by absolute FA, the verdict is unchanged (only S3).
+- **Descriptive breakdown** (`p12bis_detail.txt`; 6 runs per cell, B1 + B2a + B2b pooled = 18 per level):
+
+  | Level | D1c city | D1c residential | D2 RSU residential on B2 |
+  |---|---|---|---|
+  | S1 | 18/18 | 7/18 | 0/12 |
+  | S2 | 18/18 | 11/18 | 0/12 |
+  | S3 | 15/18 | 18/18 | 12/12 |
+
+  - D2 detects city 6/6 in every cell.
+  - **Reading (hypothesis):** the change starts in the city (08:00). Converted vehicles carry it into residential before its own onset (08:20), so there it arrives gradually. Vehicles that converted elsewhere also build their residential baseline after the change. This is a structural blind spot of per-vehicle baselines; only population-level comparisons can see it.
+- **Measured strength:** S1 city 3.8–12 pp, residential 3–4.7; S2 city 25–34, residential 13–16.
+  - S3 is ill-defined: residential is negative (−67 to −76) because spillover had already flipped the residential model before its onset; city 13–35, below the warm-model 39–47 because the published model adapts within the 6-round window.
+  - The warm-model calibration is the cleaner strength measure.
+- **Status:** per protocol, PARTIAL → report and decide with the author.
