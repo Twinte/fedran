@@ -344,6 +344,19 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
     caches: dict[str, dict[str, dict]] = defaultdict(dict)
     if provenance or region_cache or severity:
         log.update({"uploads_withheld": 0, "cache_hits": 0, "severity_full_incorporations": 0})
+    # --- work 3 P3: alarm-triggered adaptation (configuration key "policy", else main.policy;
+    # absent = continuous FedAvg without P3 evaluation, unchanged)
+    policy = p3eval = None
+    policy_spec = cfg.get("policy", main.get("policy"))
+    if policy_spec is not None:
+        from .adaptation import P3Evaluator, Policy
+        if dlog is None:
+            raise ValueError("main.policy needs --log-detection (the online detectors read the logged signals)")
+        onset = (main.get("concept_change") or {}).get("onset_s", {})
+        policy = Policy(policy_spec, {g: int((float(s) - t0) / round_s) for g, s in onset.items()})
+        p3eval = P3Evaluator(model, test_pools, region_domain, concept, keyed_seed("work3-p3-eval"))
+        log["uploads_gated"] = 0
+        dlog_cursor = 0
     started = time.time()
 
     def next_change(vehicle: str, region: str, after: float) -> float | None:
@@ -436,6 +449,8 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 cancel = next_change(vehicle, region, start)
                 if provenance and vehicle in pre_upload and synced.get(vehicle) != region:
                     log["uploads_withheld"] += 1               # model descends from another region
+                elif policy is not None and vehicle in pre_upload and not policy.allows_upload(r, region):
+                    log["uploads_gated"] += 1                  # P3: region not in mitigation
                 elif vehicle in pre_upload and pre_upload[vehicle][1] > 0:
                     tid = f"{r}:{vehicle}:up"
                     transfers.append(Transfer(tid, vehicle, region, "upload", model_bytes,
@@ -483,6 +498,16 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 published[region] = (versions[region], clone_state(servers[region]))
         if dlog is not None:
             dlog.after_round(r, present, synced, published, concept.converted, concept, start, evaluate)
+        if policy is not None:
+            rw, n = dlog.rows, len(dlog.rows["round"])
+            rows = [{"vehicle": rw["vehicle"][i], "region": "residential" if rw["region"][i] else "city street",
+                     "synced_here": rw["synced_here"][i], "ce_loss": rw["ce_loss"][i], "grad_norm": rw["grad_norm"][i],
+                     "div_l2": rw["div_l2"][i], "converted": rw["converted"][i]} for i in range(dlog_cursor, n)]
+            dlog_cursor = n
+            trained_converted = {g: (sum(x["region"] == g for x in rows),
+                                     sum(x["region"] == g and x["converted"] for x in rows)) for g in REGIONS}
+            policy.end_of_round(r, rows, trained_converted)
+            p3eval.maybe_evaluate(r, start, present, personal, published, dlog.index)
         if snapshot_every and (r + 1) % snapshot_every == 0:
             snap_dir = (out_root / ("runs" if run_tag is None else f"runs_{run_tag}") / assignment_name
                         / f"seed{training_seed}" / configuration_name / "server_snapshots")
@@ -590,6 +615,9 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
         dlog.save(run_dir, {"spec": main["detection"], "cohort": cohort, "concept_change": main.get("concept_change"),
                             "converted_s": concept.converted, "round_s": round_s, "t0": t0})
         manifest["detection_logged"] = True
+    if policy is not None:
+        p3eval.save(run_dir / "p3")
+        manifest["policy"] = policy.summary()
     save_json(run_dir / "manifest.json", manifest)
     return manifest
 
