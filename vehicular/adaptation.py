@@ -9,6 +9,11 @@ Policies (configuration key main.policy; absent = VEDRA's continuous FedAvg, unc
   oracle      as triggered, with one mitigation per region starting at the true target round
               (onset, or earlier when >= 10 % of the region's trained vehicles are converted)
   always      every round is a mitigation round in both regions (upper reference: maximal adaptation)
+  flash       detection-free baseline: Flash (Panchal et al., ICML 2023); every vehicle uploads every
+              round, trains with Flash's client early stopping, and each regional server applies Flash's
+              drift-aware adaptive step to the aggregated model
+Triggered detectors: D1 (FedAlert), D1c (context-aware FedAlert), D2 (Page-Hinkley on the published
+model's loss on the region's labelled RSU set).
 During mitigation, vehicles of the region train with mitigation_lr and mitigation_epochs passes over the
 round's examples (FedAlert's active-training phase); otherwise local training is VEDRA's. Downloads
 and incorporation are VEDRA's under every policy.
@@ -124,12 +129,125 @@ class OnlineFedAlert:
         return fired
 
 
+class OnlinePageHinkley:
+    """D2 (detectors.ph_alarms) one round at a time, per region, on the published model's loss on the
+    region's RSU set. delta = 0.1 x SD of the burn-in losses; the test is replayed over the burn-in at its
+    end (no alarms are possible earlier, so this equals the offline definition). Closed loop: at an alarm
+    the test restarts after the mitigation."""
+
+    def __init__(self, lam: float, rebaseline: str = "at_alarm"):
+        self.lam, self.rebaseline = lam, rebaseline
+        self.hist = {g: [] for g in REGIONS}
+        self.delta = {g: None for g in REGIONS}
+        self.st = {g: [0, 0.0, 0.0, 0.0] for g in REGIONS}           # n, mean, m, mmin
+        self.quiet = {g: -1 for g in REGIONS}
+        self.hold = {g: -1 for g in REGIONS}
+        self.alarms: dict[str, list[int]] = {g: [] for g in REGIONS}
+
+    def _update(self, g: str, x: float) -> None:
+        s = self.st[g]
+        s[0] += 1
+        s[1] += (x - s[1]) / s[0]
+        s[2] += x - s[1] - self.delta[g]
+        s[3] = min(s[3], s[2])
+
+    def step(self, r: int, losses: dict[str, float]) -> list[str]:
+        fired = []
+        for g in REGIONS:
+            x = losses.get(g)
+            if x is None or np.isnan(x):
+                continue
+            if r < BURN_IN:
+                self.hist[g].append(x)
+                continue
+            if self.delta[g] is None:                       # first round after burn-in: replay it
+                self.delta[g] = 0.1 * ((float(np.std(self.hist[g])) if self.hist[g] else 0.0) + 1e-9)
+                for y in self.hist[g]:
+                    self._update(g, y)
+            if r <= self.hold[g]:
+                continue
+            self._update(g, x)
+            s = self.st[g]
+            if r > self.quiet[g] and s[2] - s[3] > self.lam:
+                fired.append(g)
+                self.alarms[g].append(r)
+                self.quiet[g] = r + QUIET
+                self.st[g] = [0, 0.0, 0.0, 0.0]
+                if self.rebaseline != "at_alarm":
+                    self.hold[g] = r + MITIGATION
+        return fired
+
+
+class FlashServer:
+    """Flash's server-side drift-aware adaptive optimizer (Panchal et al., ICML 2023, Algorithm 1, lines
+    16-21), one instance per region. Delta = aggregated client model - current server model;
+    m = b1 m + (1 - b1) Delta; v = b2 v + (1 - b2) Delta^2;
+    b3 = v_prev^2 / ((Delta^2 - v)^2 + v_prev^2) (per coordinate); d = b3 d + (1 - b3)(Delta^2 - v);
+    w = w + eta_g m / (sqrt(v) - d + tau). v starts at tau^2 as in FedAdam/FedYogi (Reddi et al., 2021);
+    the denominator is floored at tau (guard; inactive when |Delta| << 1)."""
+
+    def __init__(self, eta_g: float, beta1: float = 0.9, beta2: float = 0.99, tau: float = 1e-3):
+        self.eta, self.b1, self.b2, self.tau = eta_g, beta1, beta2, tau
+        self.m = self.v = self.d = None
+
+    @torch.no_grad()
+    def step(self, server: dict, averaged: dict) -> dict:
+        keys = list(server)
+        delta = {k: (averaged[k].double() - server[k].double()) for k in keys}
+        if self.m is None:
+            self.m = {k: torch.zeros_like(delta[k]) for k in keys}
+            self.v = {k: torch.full_like(delta[k], self.tau ** 2) for k in keys}
+            self.d = {k: torch.zeros_like(delta[k]) for k in keys}
+        out = {}
+        for k in keys:
+            v_prev = self.v[k]
+            self.m[k] = self.b1 * self.m[k] + (1 - self.b1) * delta[k]
+            self.v[k] = self.b2 * v_prev + (1 - self.b2) * delta[k] ** 2
+            gap = delta[k] ** 2 - self.v[k]
+            b3 = v_prev ** 2 / (gap ** 2 + v_prev ** 2 + 1e-30)
+            self.d[k] = b3 * self.d[k] + (1 - b3) * gap
+            denom = torch.clamp(self.v[k].sqrt() - self.d[k] + self.tau, min=self.tau)
+            out[k] = (server[k].double() + self.eta * self.m[k] / denom).to(server[k].dtype).detach().clone()
+        return out
+
+
+def flash_local(model, states, xs, ys, batch, lr, epochs, gamma, logit_bias=None):
+    """Flash's client side: up to `epochs` passes at `lr`, each vehicle stopping once the decrease of its
+    loss falls below gamma / e (Algorithm 1, lines 6-13). Vehicles have no separate validation split, so the
+    loss is the plain cross-entropy on the round's own examples."""
+    from pilot.core import local_updates
+
+    def ce(p, x, y):
+        return torch.nn.functional.cross_entropy(functional_call(model, p, (x,)), y)
+    loss_of = vmap(ce, in_dims=(0, 0, 0))
+    current = list(states)
+    with torch.no_grad():
+        prev = loss_of(stack_states(current), xs, ys)
+    active = torch.ones(len(states), dtype=torch.bool, device=xs.device)
+    for e in range(1, epochs + 1):
+        trained = local_updates(model, current, xs, ys, batch, lr, logit_bias=logit_bias)
+        current = [t if bool(a) else c for t, c, a in zip(trained, current, active)]
+        if e == epochs:
+            break
+        with torch.no_grad():
+            now = loss_of(stack_states(current), xs, ys)
+        active = active & ((prev - now) >= gamma / e)
+        prev = now
+        if not bool(active.any()):
+            break
+    return current
+
+
 class Policy:
     def __init__(self, spec: dict | None, onset_round: dict[str, int] | None = None):
         self.spec = spec or {}
         self.mode = self.spec.get("mode", "continuous")
-        if self.mode not in ("continuous", "frozen", "triggered", "oracle", "always"):
+        if self.mode not in ("continuous", "frozen", "triggered", "oracle", "always", "flash"):
             raise ValueError(f"unknown policy mode {self.mode}")
+        self.flash = {}
+        if self.mode == "flash":
+            f = {k: self.spec[k] for k in ("eta_g", "beta1", "beta2", "tau") if k in self.spec}
+            self.flash = {g: FlashServer(**f) for g in REGIONS}
         # mitigation training (FedAlert's active-training phase): vehicles of a region in mitigation
         # train with this learning rate and this many passes over their round's examples
         self.mitigation_lr = self.spec.get("mitigation_lr")
@@ -139,12 +257,15 @@ class Policy:
         self.detector = None
         if self.mode == "triggered":
             det = self.spec["detector"]
-            self.detector = OnlineFedAlert(float(self.spec["tau"]), context=det == "D1c", rebaseline="after_mitigation")
+            if det == "D2":
+                self.detector = OnlinePageHinkley(float(self.spec["tau"]), rebaseline="after_mitigation")
+            else:
+                self.detector = OnlineFedAlert(float(self.spec["tau"]), context=det == "D1c", rebaseline="after_mitigation")
         self.onset_round = onset_round or {}
         self.oracle_done = {g: False for g in REGIONS}
 
     def allows_upload(self, r: int, region: str) -> bool:
-        if self.mode in ("continuous", "always"):
+        if self.mode in ("continuous", "always", "flash"):
             return True
         if self.mode == "frozen":
             return False
@@ -152,15 +273,17 @@ class Policy:
 
     def mitigating(self, r: int, region: str) -> bool:
         """Region trains in mitigation mode at round r ("always": every round)."""
-        if self.mode == "always":
+        if self.mode in ("always", "flash"):
             return True
         return self.mode in ("triggered", "oracle") and r <= self.until[region]
 
-    def end_of_round(self, r: int, rows: list[dict], trained_converted: dict[str, tuple[int, int]]) -> None:
+    def end_of_round(self, r: int, rows: list[dict], trained_converted: dict[str, tuple[int, int]],
+                     rsu_losses: dict[str, float] | None = None) -> None:
         """Decide mitigations that start at round r + 1."""
         starts = []
         if self.mode == "triggered":
-            starts = self.detector.step(r, rows)
+            starts = self.detector.step(r, rsu_losses or {}) if isinstance(self.detector, OnlinePageHinkley) \
+                else self.detector.step(r, rows)
         elif self.mode == "oracle":
             for g in REGIONS:
                 if self.oracle_done[g] or g not in self.onset_round:

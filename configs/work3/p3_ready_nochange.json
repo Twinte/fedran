@@ -274,6 +274,78 @@
      "mitigation_lr": 0.03,
      "mitigation_epochs": 5
     }
+   },
+   {
+    "name": "p3_flash_0.001",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "flash",
+     "eta_g": 0.001,
+     "beta1": 0.9,
+     "beta2": 0.99,
+     "tau": 0.001,
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5,
+     "gamma": 0.04
+    }
+   },
+   {
+    "name": "p3_flash_0.003",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "flash",
+     "eta_g": 0.003,
+     "beta1": 0.9,
+     "beta2": 0.99,
+     "tau": 0.001,
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5,
+     "gamma": 0.04
+    }
+   },
+   {
+    "name": "p3_flash_0.01",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "flash",
+     "eta_g": 0.01,
+     "beta1": 0.9,
+     "beta2": 0.99,
+     "tau": 0.001,
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5,
+     "gamma": 0.04
+    }
+   },
+   {
+    "name": "p3_flash_0.03",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "flash",
+     "eta_g": 0.03,
+     "beta1": 0.9,
+     "beta2": 0.99,
+     "tau": 0.001,
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5,
+     "gamma": 0.04
+    }
+   },
+   {
+    "name": "p3_trig_D2",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "triggered",
+     "detector": "D2",
+     "tau": 0.001,
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5
+    }
    }
   ],
   "parked_inactive": {

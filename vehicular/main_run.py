@@ -430,9 +430,14 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
             pre_states = [personal[v] for v, _, _ in members]
             if strong:
                 m_lr = float(policy.mitigation_lr if policy.mitigation_lr is not None else lr)
-                updated = local_updates(model, pre_states, xs, ys, batch, m_lr, logit_bias=logit_bias)
-                for _ in range(policy.mitigation_epochs - 1):
-                    updated = local_updates(model, updated, xs, ys, batch, m_lr, logit_bias=logit_bias)
+                if policy.mode == "flash":
+                    from .adaptation import flash_local
+                    updated = flash_local(model, pre_states, xs, ys, batch, m_lr, policy.mitigation_epochs,
+                                          float(policy.spec.get("gamma", 0.04)), logit_bias=logit_bias)
+                else:
+                    updated = local_updates(model, pre_states, xs, ys, batch, m_lr, logit_bias=logit_bias)
+                    for _ in range(policy.mitigation_epochs - 1):
+                        updated = local_updates(model, updated, xs, ys, batch, m_lr, logit_bias=logit_bias)
             else:
                 updated = local_updates(model, pre_states, xs, ys, batch, lr, logit_bias=logit_bias)
             for (vehicle, _, distinct), state in zip(members, updated):
@@ -498,7 +503,9 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
             for region in REGIONS:
                 received = completed_uploads.get(region, [])
                 if received:
-                    servers[region] = aggregate([(s, w) for s, w in received], servers[region])
+                    averaged = aggregate([(s, w) for s, w in received], servers[region])
+                    servers[region] = (policy.flash[region].step(servers[region], averaged)
+                                       if policy is not None and policy.flash else averaged)
                     versions[region] += 1
                 else:
                     log["zero_participant_aggregations"] += 1
@@ -513,7 +520,9 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
             dlog_cursor = n
             trained_converted = {g: (sum(x["region"] == g for x in rows),
                                      sum(x["region"] == g and x["converted"] for x in rows)) for g in REGIONS}
-            policy.end_of_round(r, rows, trained_converted)
+            rsu_losses = {("residential" if res else "city street"): loss for rr, res, loss
+                          in zip(dlog.rsu["round"][-2:], dlog.rsu["residential"][-2:], dlog.rsu["loss"][-2:]) if rr == r}
+            policy.end_of_round(r, rows, trained_converted, rsu_losses)
             p3eval.maybe_evaluate(r, start, present, personal, published, dlog.index)
         if snapshot_every and (r + 1) % snapshot_every == 0:
             snap_dir = (out_root / ("runs" if run_tag is None else f"runs_{run_tag}") / assignment_name
