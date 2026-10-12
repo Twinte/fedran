@@ -234,6 +234,46 @@
     "policy": {
      "mode": "oracle"
     }
+   },
+   {
+    "name": "p3_oracle_a",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "oracle",
+     "mitigation_lr": 0.01,
+     "mitigation_epochs": 3
+    }
+   },
+   {
+    "name": "p3_always_a",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "always",
+     "mitigation_lr": 0.01,
+     "mitigation_epochs": 3
+    }
+   },
+   {
+    "name": "p3_oracle_b",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "oracle",
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5
+    }
+   },
+   {
+    "name": "p3_always_b",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "always",
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5
+    }
    }
   ],
   "parked_inactive": {

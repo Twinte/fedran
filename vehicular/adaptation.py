@@ -8,7 +8,10 @@ Policies (configuration key main.policy; absent = VEDRA's continuous FedAvg, unc
               (mitigation); then the region's detector baselines are rebuilt
   oracle      as triggered, with one mitigation per region starting at the true target round
               (onset, or earlier when >= 10 % of the region's trained vehicles are converted)
-Downloads, local training and incorporation are VEDRA's under every policy.
+  always      every round is a mitigation round in both regions (upper reference: maximal adaptation)
+During mitigation, vehicles of the region train with mitigation_lr and mitigation_epochs passes over the
+round's examples (FedAlert's active-training phase); otherwise local training is VEDRA's. Downloads
+and incorporation are VEDRA's under every policy.
 
 Online detectors replay the offline definitions of detectors.d1_alarms (D1, FedAlert) and
 detectors_ctx.d1c_alarms (D1c, context-aware) round by round. With rebaseline="at_alarm" they
@@ -125,8 +128,12 @@ class Policy:
     def __init__(self, spec: dict | None, onset_round: dict[str, int] | None = None):
         self.spec = spec or {}
         self.mode = self.spec.get("mode", "continuous")
-        if self.mode not in ("continuous", "frozen", "triggered", "oracle"):
+        if self.mode not in ("continuous", "frozen", "triggered", "oracle", "always"):
             raise ValueError(f"unknown policy mode {self.mode}")
+        # mitigation training (FedAlert's active-training phase): vehicles of a region in mitigation
+        # train with this learning rate and this many passes over their round's examples
+        self.mitigation_lr = self.spec.get("mitigation_lr")
+        self.mitigation_epochs = int(self.spec.get("mitigation_epochs", 1))
         self.until = {g: -1 for g in REGIONS}               # uploads allowed in rounds <= until
         self.episodes: dict[str, list[int]] = {g: [] for g in REGIONS}
         self.detector = None
@@ -135,14 +142,19 @@ class Policy:
             self.detector = OnlineFedAlert(float(self.spec["tau"]), context=det == "D1c", rebaseline="after_mitigation")
         self.onset_round = onset_round or {}
         self.oracle_done = {g: False for g in REGIONS}
-        self.uploads = defaultdict(int)                      # region -> uploads queued
 
     def allows_upload(self, r: int, region: str) -> bool:
-        if self.mode == "continuous":
+        if self.mode in ("continuous", "always"):
             return True
         if self.mode == "frozen":
             return False
         return r <= self.until[region]
+
+    def mitigating(self, r: int, region: str) -> bool:
+        """Region trains in mitigation mode at round r ("always": every round)."""
+        if self.mode == "always":
+            return True
+        return self.mode in ("triggered", "oracle") and r <= self.until[region]
 
     def end_of_round(self, r: int, rows: list[dict], trained_converted: dict[str, tuple[int, int]]) -> None:
         """Decide mitigations that start at round r + 1."""
@@ -162,8 +174,7 @@ class Policy:
             self.until[g] = r + MITIGATION
 
     def summary(self) -> dict:
-        out = {"mode": self.mode, "spec": self.spec, "episodes": self.episodes,
-               "mitigation_rounds": MITIGATION, "uploads_queued": dict(self.uploads)}
+        out = {"mode": self.mode, "spec": self.spec, "episodes": self.episodes, "mitigation_rounds": MITIGATION}
         if self.detector is not None:
             out["alarms"] = self.detector.alarms
         return out

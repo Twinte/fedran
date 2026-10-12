@@ -418,8 +418,9 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 for pool, idx, obs_region in available:
                     archive.observe([pool_code[pool] * 10**7 + idx], region_code[obs_region])
             if examples:
-                groups[len(examples)].append((vehicle, examples, len({(p, i) for p, i, _ in current})))
-        for n, members in groups.items():
+                strong = policy is not None and policy.mitigating(r, region)      # P3 mitigation training
+                groups[(len(examples), strong)].append((vehicle, examples, len({(p, i) for p, i, _ in current})))
+        for (n, strong), members in groups.items():
             xs = torch.stack([torch.stack([train_pools[p]["x"][i] for p, i in ex]) for _, ex, _ in members])
             ys = torch.stack([torch.stack([train_pools[p]["y"][i] for p, i in ex]) for _, ex, _ in members])
             if concept:
@@ -427,7 +428,13 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 if bool(conv.any()):
                     ys = torch.where(conv[:, None], concept.remap(ys), ys)
             pre_states = [personal[v] for v, _, _ in members]
-            updated = local_updates(model, pre_states, xs, ys, batch, lr, logit_bias=logit_bias)
+            if strong:
+                m_lr = float(policy.mitigation_lr if policy.mitigation_lr is not None else lr)
+                updated = local_updates(model, pre_states, xs, ys, batch, m_lr, logit_bias=logit_bias)
+                for _ in range(policy.mitigation_epochs - 1):
+                    updated = local_updates(model, updated, xs, ys, batch, m_lr, logit_bias=logit_bias)
+            else:
+                updated = local_updates(model, pre_states, xs, ys, batch, lr, logit_bias=logit_bias)
             for (vehicle, _, distinct), state in zip(members, updated):
                 # local_updates returns views into one stacked tensor; copying
                 # releases the stack instead of keeping it alive per vehicle.
