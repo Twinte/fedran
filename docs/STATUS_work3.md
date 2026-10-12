@@ -167,3 +167,19 @@ Single place to resume this study. VEDRA's own status stays in `fedran/docs/STAT
   - S3 is ill-defined: residential is negative (−67 to −76) because spillover had already flipped the residential model before its onset; city 13–35, below the warm-model 39–47 because the published model adapts within the 6-round window.
   - The warm-model calibration is the cleaner strength measure.
 - **Status:** per protocol, PARTIAL → report and decide with the author.
+
+## P3 (author chose option 2, 2026-10-12): alarm-triggered adaptation
+- **Engineering** (commits de05514, 7f25a42): `vehicular/adaptation.py`.
+  - Policies continuous / frozen / triggered (FedAlert protocol: monitoring, 15 mitigation rounds, re-baselining) / oracle / always.
+  - Online D1 / D1c identical to offline (9 tests).
+  - Per-vehicle evaluation on each vehicle's own rule.
+  - With policy continuous, VEDRA is bit-identical (checked twice).
+- **Readiness** (validation pools, traffic 42 seed 1; `helpers/x8_p3_ready.sh`, `x9_strength_smoke.sh`):
+  - Thresholds in monitoring mode: D1 0.52 (inflation ×23), D1c 0.68 (×1.6).
+  - With VEDRA training no policy recovers from S2 (after-onset accuracy 45–47 % vs 80 % without change), so mitigation must train strongly.
+  - lr 0.03 × 5: oracle 55.8 %, always 62.3 % after S2; but always loses 7.5 pp with no change (72.9 vs frozen 80.4). False adaptation is harmful.
+- **Protocol draft:** `docs/protocols/work3_p3.md` (S2 primary; four criteria; 204 test runs). Launcher `helpers/s20_p3_freeze_launch.sh`, waiting for author approval.
+- **D2 and Flash added** (author 2026-10-12; commit 59b7433; 20 tests pass).
+  - D2 in monitoring mode is an onset oracle (RSU loss SD 0 with frozen servers; λ 0.001; fired at rounds 360 and 480 on S2; never without change).
+  - Flash: β1 0.9, β2 0.99, τ 1e-3 (FedAdam defaults; no public code); η_g grid on validation pools → 0.003. It behaves like `always`: S2 whole-run 65.9 %, no change 72.0 % (frozen 80.4 %).
+- **Protocol** now has 8 policies and 276 test runs (~10 h, 10 parallel). Awaiting author approval to freeze and launch (`helpers/s20_p3_freeze_launch.sh`).
