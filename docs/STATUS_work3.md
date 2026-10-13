@@ -223,3 +223,44 @@ Single place to resume this study. VEDRA's own status stays in `fedran/docs/STAT
   - **Traffic seeds agree:** D1c vs frozen at S2 is +9.8 (t42) and +10.1 (t43); vs Flash −3.9 for both.
   - **Direction:** S2 gain is +14.0 night→day (B2b) vs +5.9 day→night (B2a). D1c − D1 differences sit in residential at S2 (−2.0), where D1's many episodes happen to help.
   - **Episodes vs no-change cost** (D1 + D1c pooled): 1 → −0.6, 2 → −1.5, 3–5 → −0.3, ≥ 11 → −2.6 pp (small n). Not proportional.
+
+## Literature pass (2026-10-13; `docs/work3_literature.md`) and outline (`docs/work3_paper_outline.md`)
+- **Novel as far as found:**
+  - location-drift inflation of FL detectors under realistic mobility;
+  - context-conditioned detection;
+  - the blind spot for mobility-spread changes;
+  - the region-dependent cost of false adaptation.
+- **NOT novel:** detection-triggered retraining saves communication vs continuous training (DareFL, IFIP Networking 2024, vehicular pQoS: 70–76 %; also Zhou BigData 2024, FLARE, FLAME). P3's communication result is framed as consistent with and extending DareFL.
+- **Correction:** do not call D2 "FLAME-style"; describe it as server-side validation monitoring.
+- **Same community:** FedPredict-Dynamic (Capanema, da Costa, Silva, Villas, Loureiro; DCOSS-IoT 2024) names visited geolocations as a drift cause; cite it.
+- **Figures and tables** (commit 5438ab9): `vehicular/work3_figures.py` writes `artifacts/work3/figures/` (local copy `figures/`):
+
+  | File | Content |
+  |---|---|
+  | `fig_w3_inflation` | false alarms per region-hour, original vs context |
+  | `fig_w3_detection` | detection by strength × region, with chance level |
+  | `fig_w3_frontier` | accuracy vs uploads |
+  | `fig_w3_region` | city vs residential gain/cost |
+  | `fig_w3_timecourse` | S2 accuracy over time |
+  | `tables_w3.md` | strength table and P3 table |
+
+  - Caption notes for the frontier figure: zero uploads are drawn at 30; without change, the RSU marker hides never-adapt (identical); at S2, Flash hides always (67.0 vs 67.1).
+
+## Strengthening for Q1 (author 2026-10-13: "better to strengthen"; scope C + A)
+- **Highway as a third region: infeasible** (0.0 % of vehicle time in MoST). Chosen instead:
+  - C: traffic seed 44 and more domain pairs in the two-region setup;
+  - A: **district regions**: K = 4 strips of equal drivable length along the network's principal axis (`artifacts/work3/districts/strips.json`, declared before any learning run).
+  - Districts give 8 / 16 / 22 / 32 moving vehicles per 10 s, about 1,600 crossings per run, and are stable across traffic seeds 42–44.
+- **Done** (commit 5c6f541): N-region support in main_run / detection_log / adaptation / detectors.
+  - Two-region runs, logs (incl. dtypes), offline alarms and P3 evaluation verified identical to the pre-refactor code; 22 tests pass.
+  - `vehicular/districts.py`; traffic-44 config and V2V contacts.
+- **Running** (`scratch/logs/districts_build.log`): district inputs `artifacts/work3/districts/inputs_t{42,43,44}`. Visits are done; radio contacts were still being built at the last check.
+- **In progress, local mirror only, NOT pushed or tested:**
+  - `detection_log.py` logs `pub_errors` (published model's errors on each batch);
+  - `detectors.py` adds D8 = DDM (DareFL's detector) offline: `d8_series`, `ddm_alarms`, handled in `alarms_at` / `detector_alarms`.
+- **Next:**
+  1. Online DDM in `adaptation.py` (+ main_run rows need "errors" and "n") with an equivalence test; check that pub_errors logging leaves the simulation identical.
+  2. Method, validated retraining: after a mitigation, keep the new regional model only if its loss on vehicles' fresh batches (own labels) over the next 6 rounds is lower than the pre-mitigation model's; else roll back. Policies trig_D1c_val (ours) and trig_D1_val (ablation).
+  3. District configs: assignments (domains per district) and onset roll-out (e.g. D3 08:00 → D0 08:30), declared before runs.
+  4. Readiness on validation pools: calibrate D1 / D1c / D2 / D8 thresholds in monitoring mode for districts and two regions; smoke-test the method.
+  5. Protocol P4 (test pools), author approval, freeze, launch.
