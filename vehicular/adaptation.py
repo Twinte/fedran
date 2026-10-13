@@ -59,8 +59,12 @@ class OnlineFedAlert:
                    only synced rounds evaluated, CUSUM restarted at each visit)."""
 
     def __init__(self, critical_mass: float, context: bool, rebaseline: str = "at_alarm", regions=REGIONS,
-                 z_thr: float = 1.8, delta: float = 0.05, h: float = 5.0, div_thr: float = 0.002):
+                 z_thr: float = 1.8, delta: float = 0.05, h: float = 5.0, div_thr: float = 0.002, min_reporters: int = 0):
         self.cm, self.context, self.rebaseline = critical_mass, context, rebaseline
+        # minimum number of reporting vehicles before the critical-mass rule can fire (0 = FedAlert as
+        # published; the strengthened study sets 5 for D1c, since one or two reporters in a quiet region
+        # make the alert rate 0 or 1)
+        self.min_reporters = min_reporters
         self.regions = tuple(regions)
         self.z_thr, self.delta, self.h, self.div_thr = z_thr, delta, h, div_thr
         self.state: dict = {}
@@ -111,7 +115,7 @@ class OnlineFedAlert:
         fired = []
         for g in self.regions:
             a = alerts[g]
-            if r < BURN_IN or r <= self.quiet[g] or not a:
+            if r < BURN_IN or r <= self.quiet[g] or not a or len(a) < self.min_reporters:
                 continue
             rate = np.mean([x[1] for x in a])
             alerted = [x for x in a if x[1]][:3]
@@ -302,7 +306,7 @@ class Policy:
                 self.detector = OnlineDDM(float(self.spec["tau"]), rebaseline="after_mitigation", regions=self.regions)
             else:
                 self.detector = OnlineFedAlert(float(self.spec["tau"]), context=det == "D1c", rebaseline="after_mitigation",
-                                               regions=self.regions)
+                                               regions=self.regions, min_reporters=int(self.spec.get("min_reporters", 0)))
         self.onset_round = onset_round or {}
         self.oracle_done = {g: False for g in self.regions}
         # Validated retraining (the strengthened study's method): after a mitigation, `validate_rounds` rounds
@@ -315,6 +319,11 @@ class Policy:
         self.new_starts: list[str] = []
         self.val = {g: [0.0, 0.0, 0] for g in self.regions}      # sum old loss, sum new loss, count
         self.decisions: dict[str, list] = {g: [] for g in self.regions}
+        # backoff after a rollback: the region's detector stays quiet for QUIET x 2^k rounds after the k-th
+        # consecutive rollback (reset when an adaptation is kept), so a region whose adaptations do not help
+        # stops re-alarming on the same cause
+        self.backoff_on = bool(self.spec.get("rollback_backoff", False))
+        self.backoff = {g: 0 for g in self.regions}
 
     def validating(self, r: int, region: str) -> bool:
         u = self.until[region]
@@ -336,6 +345,11 @@ class Policy:
         self.decisions[region].append({"round": r, "keep": keep, "n": n,
                                        "old_loss": old / n if n else None, "new_loss": new / n if n else None})
         self.val[region] = [0.0, 0.0, 0]
+        if self.backoff_on and self.detector is not None:
+            self.backoff[region] = 0 if keep else self.backoff[region] + 1
+            if not keep:
+                q = self.detector.quiet
+                q[region] = max(q[region], r + QUIET * 2 ** self.backoff[region])
         return keep
 
     def allows_upload(self, r: int, region: str) -> bool:

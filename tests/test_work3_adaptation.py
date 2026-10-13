@@ -14,8 +14,8 @@ RUNS = [Path("artifacts/work3/p12bis/t42_S2/runs_p12bis/cDay_rNight/seed4/full_n
         Path("artifacts/work3/p12bis/t42_nochange/runs_p12bis/cDay_rNight/seed5/unchanged_full_nominal")]
 
 
-def online_alarms(log: D.RunLog, tau: float, context: bool) -> dict:
-    det = OnlineFedAlert(tau, context=context, rebaseline="at_alarm")
+def online_alarms(log: D.RunLog, tau: float, context: bool, min_reporters: int = 0) -> dict:
+    det = OnlineFedAlert(tau, context=context, rebaseline="at_alarm", min_reporters=min_reporters)
     vr = log.vr
     by_round = {}
     for i in range(len(vr["round"])):
@@ -131,3 +131,30 @@ def test_validated_retraining_window_and_decision():
     assert pol.decide(last, "D0") is False                         # new model worse: roll back
     pol.record_validation("D0", old_loss=1.0, new_loss=0.8)
     assert pol.decide(last, "D0") is True
+
+
+@pytest.mark.parametrize("run", RUNS, ids=lambda p: p.parts[3] + "/" + p.parts[5])
+def test_online_matches_offline_min_reporters(run):
+    if not run.is_dir():
+        pytest.skip("P1/P2-bis logs not present")
+    log = D.RunLog(run)
+    for tau in (0.68, 1.0):
+        assert online_alarms(log, tau, context=True, min_reporters=5) == \
+            C.d1c_alarms(log, C.d1c_prepare(log), tau, min_reporters=5)
+
+
+def test_rollback_backoff():
+    from vehicular.adaptation import Policy
+    from vehicular.detectors import QUIET
+    p = Policy({"mode": "triggered", "detector": "D1c", "tau": 0.68, "validate_rounds": 6,
+                "rollback_backoff": True, "min_reporters": 5})
+    g = "residential"
+    p.record_validation(g, 0.2, 0.3)                       # new model worse -> rollback, backoff 1
+    assert not p.decide(400, g) and p.detector.quiet[g] == 400 + 2 * QUIET
+    p.record_validation(g, 0.2, 0.3)                       # second consecutive rollback, backoff 2
+    assert not p.decide(500, g) and p.detector.quiet[g] == 500 + 4 * QUIET
+    p.record_validation(g, 0.9, 0.3)                       # kept -> backoff resets, quiet unchanged
+    assert p.decide(700, g) and p.backoff[g] == 0 and p.detector.quiet[g] == 500 + 4 * QUIET
+    q = Policy({"mode": "triggered", "detector": "D1c", "tau": 0.68, "validate_rounds": 6})
+    q.record_validation(g, 0.2, 0.3)                       # without the option nothing changes
+    assert not q.decide(400, g) and q.detector.quiet[g] == -1

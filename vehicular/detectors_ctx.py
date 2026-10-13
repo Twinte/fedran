@@ -57,7 +57,7 @@ def d1c_prepare(log: RunLog) -> dict:
 
 
 def d1c_alarms(log: RunLog, prep: dict, critical_mass: float, z_thr=1.8, delta=0.05, h=5.0,
-               div_thr=0.002) -> dict[str, list[int]]:
+               div_thr=0.002, min_reporters=0) -> dict[str, list[int]]:
     vr = log.vr
     state, last_region = {}, {}
     out = {region: [] for region in log.regions}
@@ -90,7 +90,7 @@ def d1c_alarms(log: RunLog, prep: dict, critical_mass: float, z_thr=1.8, delta=0
             alerts[region].append((v, alert, float(vr["div_l2"][i])))
         for region in log.regions:
             a = alerts[region]
-            if r < BURN_IN or r <= quiet[region] or not a:
+            if r < BURN_IN or r <= quiet[region] or not a or len(a) < min_reporters:
                 continue
             rate = np.mean([x[1] for x in a])
             alerted = [x for x in a if x[1]][:3]
