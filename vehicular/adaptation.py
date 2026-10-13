@@ -58,15 +58,16 @@ class OnlineFedAlert:
     context=True:  D1c (one baseline per (vehicle, region), first CALIB_CTX synced rounds in the region,
                    only synced rounds evaluated, CUSUM restarted at each visit)."""
 
-    def __init__(self, critical_mass: float, context: bool, rebaseline: str = "at_alarm",
+    def __init__(self, critical_mass: float, context: bool, rebaseline: str = "at_alarm", regions=REGIONS,
                  z_thr: float = 1.8, delta: float = 0.05, h: float = 5.0, div_thr: float = 0.002):
         self.cm, self.context, self.rebaseline = critical_mass, context, rebaseline
+        self.regions = tuple(regions)
         self.z_thr, self.delta, self.h, self.div_thr = z_thr, delta, h, div_thr
         self.state: dict = {}
         self.last_region: dict[int, str] = {}
-        self.quiet = {g: -1 for g in REGIONS}
-        self.hold: dict[str, int] = {g: -1 for g in REGIONS}    # rows of region g up to this round not used
-        self.alarms: dict[str, list[int]] = {g: [] for g in REGIONS}
+        self.quiet = {g: -1 for g in self.regions}
+        self.hold: dict[str, int] = {g: -1 for g in self.regions}    # rows of region g up to this round not used
+        self.alarms: dict[str, list[int]] = {g: [] for g in self.regions}
 
     def _key(self, v: int, g: str):
         return (v, g) if self.context else v
@@ -74,7 +75,7 @@ class OnlineFedAlert:
     def step(self, r: int, rows: list[dict]) -> list[str]:
         """rows: this round's trained vehicle-rounds (vehicle, region, synced_here, ce_loss, grad_norm,
         div_l2). Returns the regions that alarm at round r."""
-        alerts = {g: [] for g in REGIONS}
+        alerts = {g: [] for g in self.regions}
         for row in sorted(rows, key=lambda x: x["vehicle"]):
             v, g = row["vehicle"], row["region"]
             new_visit = self.last_region.get(v) != g
@@ -108,7 +109,7 @@ class OnlineFedAlert:
             alert = (gn - gm) / gs > self.z_thr or max(s["cpos"], s["cneg"]) > self.h
             alerts[g].append((v, alert, row["div_l2"]))
         fired = []
-        for g in REGIONS:
+        for g in self.regions:
             a = alerts[g]
             if r < BURN_IN or r <= self.quiet[g] or not a:
                 continue
@@ -135,14 +136,15 @@ class OnlinePageHinkley:
     end (no alarms are possible earlier, so this equals the offline definition). Closed loop: at an alarm
     the test restarts after the mitigation."""
 
-    def __init__(self, lam: float, rebaseline: str = "at_alarm"):
+    def __init__(self, lam: float, rebaseline: str = "at_alarm", regions=REGIONS):
+        self.regions = tuple(regions)
         self.lam, self.rebaseline = lam, rebaseline
-        self.hist = {g: [] for g in REGIONS}
-        self.delta = {g: None for g in REGIONS}
-        self.st = {g: [0, 0.0, 0.0, 0.0] for g in REGIONS}           # n, mean, m, mmin
-        self.quiet = {g: -1 for g in REGIONS}
-        self.hold = {g: -1 for g in REGIONS}
-        self.alarms: dict[str, list[int]] = {g: [] for g in REGIONS}
+        self.hist = {g: [] for g in self.regions}
+        self.delta = {g: None for g in self.regions}
+        self.st = {g: [0, 0.0, 0.0, 0.0] for g in self.regions}           # n, mean, m, mmin
+        self.quiet = {g: -1 for g in self.regions}
+        self.hold = {g: -1 for g in self.regions}
+        self.alarms: dict[str, list[int]] = {g: [] for g in self.regions}
 
     def _update(self, g: str, x: float) -> None:
         s = self.st[g]
@@ -153,7 +155,7 @@ class OnlinePageHinkley:
 
     def step(self, r: int, losses: dict[str, float]) -> list[str]:
         fired = []
-        for g in REGIONS:
+        for g in self.regions:
             x = losses.get(g)
             if x is None or np.isnan(x):
                 continue
@@ -239,7 +241,8 @@ def flash_local(model, states, xs, ys, batch, lr, epochs, gamma, logit_bias=None
 
 
 class Policy:
-    def __init__(self, spec: dict | None, onset_round: dict[str, int] | None = None):
+    def __init__(self, spec: dict | None, onset_round: dict[str, int] | None = None, regions=REGIONS):
+        self.regions = tuple(regions)
         self.spec = spec or {}
         self.mode = self.spec.get("mode", "continuous")
         if self.mode not in ("continuous", "frozen", "triggered", "oracle", "always", "flash"):
@@ -247,22 +250,23 @@ class Policy:
         self.flash = {}
         if self.mode == "flash":
             f = {k: self.spec[k] for k in ("eta_g", "beta1", "beta2", "tau") if k in self.spec}
-            self.flash = {g: FlashServer(**f) for g in REGIONS}
+            self.flash = {g: FlashServer(**f) for g in self.regions}
         # mitigation training (FedAlert's active-training phase): vehicles of a region in mitigation
         # train with this learning rate and this many passes over their round's examples
         self.mitigation_lr = self.spec.get("mitigation_lr")
         self.mitigation_epochs = int(self.spec.get("mitigation_epochs", 1))
-        self.until = {g: -1 for g in REGIONS}               # uploads allowed in rounds <= until
-        self.episodes: dict[str, list[int]] = {g: [] for g in REGIONS}
+        self.until = {g: -1 for g in self.regions}               # uploads allowed in rounds <= until
+        self.episodes: dict[str, list[int]] = {g: [] for g in self.regions}
         self.detector = None
         if self.mode == "triggered":
             det = self.spec["detector"]
             if det == "D2":
-                self.detector = OnlinePageHinkley(float(self.spec["tau"]), rebaseline="after_mitigation")
+                self.detector = OnlinePageHinkley(float(self.spec["tau"]), rebaseline="after_mitigation", regions=self.regions)
             else:
-                self.detector = OnlineFedAlert(float(self.spec["tau"]), context=det == "D1c", rebaseline="after_mitigation")
+                self.detector = OnlineFedAlert(float(self.spec["tau"]), context=det == "D1c", rebaseline="after_mitigation",
+                                               regions=self.regions)
         self.onset_round = onset_round or {}
-        self.oracle_done = {g: False for g in REGIONS}
+        self.oracle_done = {g: False for g in self.regions}
 
     def allows_upload(self, r: int, region: str) -> bool:
         if self.mode in ("continuous", "always", "flash"):
@@ -285,7 +289,7 @@ class Policy:
             starts = self.detector.step(r, rsu_losses or {}) if isinstance(self.detector, OnlinePageHinkley) \
                 else self.detector.step(r, rows)
         elif self.mode == "oracle":
-            for g in REGIONS:
+            for g in self.regions:
                 if self.oracle_done[g] or g not in self.onset_round:
                     continue
                 n, conv = trained_converted.get(g, (0, 0))
@@ -304,10 +308,14 @@ class Policy:
 
 
 class P3Evaluator:
-    def __init__(self, model, pools: dict[str, dict], region_domain: dict[str, str], concept, seed_key: int):
+    def __init__(self, model, pools: dict[str, dict], region_domain: dict[str, str], concept, seed_key: int,
+                 regions=REGIONS):
+        self.regions = tuple(regions)
+        default = self.regions == REGIONS
+        self.code = (lambda g: g == "residential") if default else (lambda g: self.regions.index(g))
         self.model = model
         self.sets = {}
-        for g in REGIONS:
+        for g in self.regions:
             pool = pools[region_domain[g]]
             order = np.random.default_rng(seed_key % 2**63).permutation(pool["size"])
             pick = torch.as_tensor(order[:EVAL_SET], device=pool["x"].device)
@@ -330,7 +338,7 @@ class P3Evaluator:
     def maybe_evaluate(self, r: int, t: float, present: dict, personal: dict, published: dict, index: dict) -> None:
         if r % EVAL_EVERY:
             return
-        for g in REGIONS:
+        for g in self.regions:
             x, y0 = self.sets[g]
             vehicles = [v for v, region in present.items() if region == g and v in personal]
             for k in range(0, len(vehicles), EVAL_CHUNK):
@@ -340,13 +348,13 @@ class P3Evaluator:
                     conv = v in self.concept.converted
                     y = self.concept.remap(y0) if conv else y0
                     macro, acc = self._macro(pred, y)
-                    for key, val in (("round", r), ("vehicle", index[v]), ("region", g == "residential"),
+                    for key, val in (("round", r), ("vehicle", index[v]), ("region", self.code(g)),
                                      ("converted", conv), ("macro", macro), ("accuracy", acc)):
                         self.rows[key].append(val)
             pred = functional_call(self.model, published[g][1], (x,)).argmax(1)
             y = self.concept.remap(y0) if self.concept.active(g, t) else y0
             macro, acc = self._macro(pred, y)
-            for key, val in (("round", r), ("region", g == "residential"), ("version", published[g][0]),
+            for key, val in (("round", r), ("region", self.code(g)), ("version", published[g][0]),
                              ("macro", macro), ("accuracy", acc)):
                 self.server_rows[key].append(val)
 

@@ -45,10 +45,16 @@ class RunLog:
         self.rsu = dict(np.load(d / "rsu.npz"))
         self.meta = json.loads((d / "meta.json").read_text())
         self.rounds = int(max(self.rsu["round"])) + 1
+        # region codes: bool (True = residential) for VEDRA's two road-class regions, else index into meta["regions"]
+        self.regions = tuple(self.meta.get("regions", REGIONS))
+        self.default_regions = "regions" not in self.meta
+
+    def code(self, region: str):
+        return (region == "residential") if self.default_regions else self.regions.index(region)
 
 
-def _region_mask(vr, region):
-    return vr["region"] == (region == "residential")
+def _region_mask(log, region):
+    return log.vr["region"] == log.code(region)
 
 
 def _zseries(x: np.ndarray) -> np.ndarray:
@@ -87,14 +93,14 @@ def d1_alarms(log: RunLog, d1: dict, critical_mass: float) -> dict[str, list[int
     for v, idx in d1["per_vehicle"].items():
         for i in idx:
             rows_by_round[int(vr["round"][i])].append((v, i))
-    out = {region: [] for region in REGIONS}
-    quiet = {region: -1 for region in REGIONS}
+    out = {region: [] for region in log.regions}
+    quiet = {region: -1 for region in log.regions}
     for r in range(log.rounds):
-        alerts = {region: [] for region in REGIONS}
+        alerts = {region: [] for region in log.regions}
         for v, i in rows_by_round.get(r, ()):
             s = state.setdefault(v, {"buf": [], "need": CALIB, "base": None, "cpos": 0.0, "cneg": 0.0})
             loss, g = float(vr["ce_loss"][i]), float(vr["grad_norm"][i])
-            region = "residential" if vr["region"][i] else "city street"
+            region = log.regions[int(vr["region"][i])]
             if s["base"] is None:
                 s["buf"].append((loss, g))
                 if len(s["buf"]) >= s["need"]:
@@ -108,7 +114,7 @@ def d1_alarms(log: RunLog, d1: dict, critical_mass: float) -> dict[str, list[int
             s["cneg"] = max(0.0, s["cneg"] - dev - delta)
             alert = (g - gm) / gs > z_thr or max(s["cpos"], s["cneg"]) > h
             alerts[region].append((v, alert, float(vr["div_l2"][i])))
-        for region in REGIONS:
+        for region in log.regions:
             a = alerts[region]
             if r < BURN_IN or r <= quiet[region] or not a:
                 continue
@@ -125,8 +131,8 @@ def d1_alarms(log: RunLog, d1: dict, critical_mass: float) -> dict[str, list[int
 # ---- D2, D3, D4, D5, D6, D7 statistics -------------------------------------------------
 def d2_rsu_ph(log: RunLog) -> dict[str, np.ndarray]:
     out = {}
-    for region in REGIONS:
-        m = log.rsu["residential"] == (region == "residential")
+    for region in log.regions:
+        m = log.rsu["residential"] == log.code(region)
         loss = np.full(log.rounds, np.nan)
         loss[log.rsu["round"][m]] = log.rsu["loss"][m]
         out[region] = loss
@@ -152,8 +158,8 @@ def ph_alarms(x: np.ndarray, lam: float) -> list[int]:
 
 def d3_magnitude(log: RunLog) -> dict[str, np.ndarray]:
     vr, out = log.vr, {}
-    for region in REGIONS:
-        m = _region_mask(vr, region)
+    for region in log.regions:
+        m = _region_mask(log, region)
         var = np.full(log.rounds, np.nan)
         rounds, norms = vr["round"][m], vr["upd_norm"][m]
         for r in np.unique(rounds):
@@ -178,13 +184,13 @@ def _iqr_series(log: RunLog, keep: np.ndarray) -> np.ndarray:
 
 def d4_v2v(log: RunLog) -> dict[str, np.ndarray]:
     s = _iqr_series(log, np.ones(len(log.v2v["round"]), bool)) if len(log.v2v.get("round", [])) else np.full(log.rounds, np.nan)
-    return {region: s for region in REGIONS}
+    return {region: s for region in log.regions}
 
 
 def d4r_v2v_region(log: RunLog, located: bool = False) -> dict[str, np.ndarray]:
     v, out = log.v2v, {}
-    for region in REGIONS:
-        res = region == "residential"
+    for region in log.regions:
+        res = log.code(region)
         keep = (v["res_a"] == res) & (v["res_b"] == res)
         if located:
             keep &= v["synced_a"] & v["synced_b"]
@@ -224,7 +230,7 @@ def _silhouette(x: np.ndarray, lab: np.ndarray) -> float:
 def d6_prototype(log: RunLog, seed: int = 0) -> dict[str, np.ndarray]:
     vr = log.vr
     rng = np.random.default_rng(seed)
-    out = {region: np.full(log.rounds, np.nan) for region in REGIONS}
+    out = {region: np.full(log.rounds, np.nan) for region in log.regions}
     by_vehicle = defaultdict(list)
     for i in np.argsort(vr["round"], kind="stable"):
         by_vehicle[int(vr["vehicle"][i])].append(i)
@@ -236,8 +242,8 @@ def d6_prototype(log: RunLog, seed: int = 0) -> dict[str, np.ndarray]:
         return p.reshape(-1)
     rounds_of = {v: vr["round"][idx] for v, idx in by_vehicle.items()}
     for r in range(BURN_IN, log.rounds):
-        for region in REGIONS:
-            here = (vr["round"] == r) & _region_mask(vr, region)
+        for region in log.regions:
+            here = (vr["round"] == r) & _region_mask(log, region)
             cur, prev = [], []
             for v in np.unique(vr["vehicle"][here]):
                 idx, rr = np.array(by_vehicle[int(v)]), rounds_of[int(v)]
@@ -270,7 +276,7 @@ def d6_prototype(log: RunLog, seed: int = 0) -> dict[str, np.ndarray]:
 
 def d7_input(log: RunLog) -> dict[str, np.ndarray]:
     vr = log.vr
-    out = {region: np.full(log.rounds, np.nan) for region in REGIONS}
+    out = {region: np.full(log.rounds, np.nan) for region in log.regions}
     flags = defaultdict(list)                        # round -> [(region, flagged)]
     b = vr["bright"].mean(axis=1)
     for v in np.unique(vr["vehicle"]):
@@ -282,10 +288,10 @@ def d7_input(log: RunLog) -> dict[str, np.ndarray]:
         sd = np.std(x[:max(2 * WINDOW, min(len(x), 12))]) + 1e-6
         for j in range(2 * WINDOW, len(x)):
             change = abs(x[j - WINDOW + 1:j + 1].mean() - x[j - 2 * WINDOW + 1:j - WINDOW + 1].mean()) / sd
-            flags[int(rr[j])].append((bool(vr["region"][idx[j]]), change > 3.0))
+            flags[int(rr[j])].append((vr["region"][idx[j]], change > 3.0))
     for r, f in flags.items():
-        for region in REGIONS:
-            sel = [x[1] for x in f if x[0] == (region == "residential")]
+        for region in log.regions:
+            sel = [x[1] for x in f if x[0] == log.code(region)]
             if len(sel) >= 3:
                 out[region][r] = float(np.mean(sel))
     return out
@@ -307,8 +313,8 @@ def alarms_at(log: RunLog, prepared: dict, detector: str, tau: float) -> dict[st
     if detector == "D1_fedalert":
         return d1_alarms(log, prepared["d1"], tau)
     if detector == "D2_rsu_ph":
-        return {region: ph_alarms(prepared["rsu_loss"][region], tau) for region in REGIONS}
-    return {region: alarms(prepared["stats"][detector][region], tau) for region in REGIONS}
+        return {region: ph_alarms(prepared["rsu_loss"][region], tau) for region in log.regions}
+    return {region: alarms(prepared["stats"][detector][region], tau) for region in log.regions}
 
 
 DETECTORS = ["D1_fedalert", "D2_rsu_ph"] + list(STAT_DETECTORS)

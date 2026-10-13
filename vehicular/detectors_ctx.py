@@ -60,13 +60,13 @@ def d1c_alarms(log: RunLog, prep: dict, critical_mass: float, z_thr=1.8, delta=0
                div_thr=0.002) -> dict[str, list[int]]:
     vr = log.vr
     state, last_region = {}, {}
-    out = {region: [] for region in REGIONS}
-    quiet = {region: -1 for region in REGIONS}
+    out = {region: [] for region in log.regions}
+    quiet = {region: -1 for region in log.regions}
     for r in range(log.rounds):
-        alerts = {region: [] for region in REGIONS}
+        alerts = {region: [] for region in log.regions}
         for i in prep["rows_by_round"].get(r, ()):
             v = int(vr["vehicle"][i])
-            region = "residential" if vr["region"][i] else "city street"
+            region = log.regions[int(vr["region"][i])]
             new_visit = last_region.get(v) != region
             last_region[v] = region
             if not vr["synced_here"][i]:
@@ -88,7 +88,7 @@ def d1c_alarms(log: RunLog, prep: dict, critical_mass: float, z_thr=1.8, delta=0
             s["cneg"] = max(0.0, s["cneg"] - dev - delta)
             alert = (g - gm) / gs > z_thr or max(s["cpos"], s["cneg"]) > h
             alerts[region].append((v, alert, float(vr["div_l2"][i])))
-        for region in REGIONS:
+        for region in log.regions:
             a = alerts[region]
             if r < BURN_IN or r <= quiet[region] or not a:
                 continue
@@ -105,8 +105,8 @@ def d1c_alarms(log: RunLog, prep: dict, critical_mass: float, z_thr=1.8, delta=0
 # ---- D3c, D4c, D5c ------------------------------------------------------------------------
 def d3c_magnitude(log: RunLog) -> dict[str, np.ndarray]:
     vr, out = log.vr, {}
-    for region in REGIONS:
-        m = (vr["region"] == (region == "residential")) & vr["synced_here"]
+    for region in log.regions:
+        m = (vr["region"] == log.code(region)) & vr["synced_here"]
         var = np.full(log.rounds, np.nan)
         rounds, norms = vr["round"][m], vr["upd_norm"][m]
         for r in np.unique(rounds):
@@ -133,8 +133,8 @@ def _count_iqr(log: RunLog, keep: np.ndarray) -> np.ndarray:
 
 def d4c_v2v_region(log: RunLog, located: bool = False) -> dict[str, np.ndarray]:
     v, out = log.v2v, {}
-    for region in REGIONS:
-        res = region == "residential"
+    for region in log.regions:
+        res = log.code(region)
         keep = (v["res_a"] == res) & (v["res_b"] == res)
         if located:
             keep &= v["synced_a"] & v["synced_b"]
@@ -158,4 +158,4 @@ def prepare_ctx(log: RunLog) -> dict:
 def alarms_ctx(log: RunLog, prepared: dict, detector: str, tau: float) -> dict[str, list[int]]:
     if detector == "D1c_fedalert":
         return d1c_alarms(log, prepared["d1c"], tau)
-    return {region: alarms(prepared["stats"][detector][region], tau) for region in REGIONS}
+    return {region: alarms(prepared["stats"][detector][region], tau) for region in log.regions}
