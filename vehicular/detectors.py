@@ -306,7 +306,10 @@ def detector_alarms(log: RunLog) -> dict:
     stats = {name: f(log) for name, f in STAT_DETECTORS.items()}
     rsu = d2_rsu_ph(log)
     d1 = d1_fedalert(log)
-    return {"stats": stats, "rsu_loss": rsu, "d1": d1}
+    out = {"stats": stats, "rsu_loss": rsu, "d1": d1}
+    if "pub_errors" in log.vr:
+        out["d8"] = d8_series(log)
+    return out
 
 
 def alarms_at(log: RunLog, prepared: dict, detector: str, tau: float) -> dict[str, list[int]]:
@@ -314,8 +317,56 @@ def alarms_at(log: RunLog, prepared: dict, detector: str, tau: float) -> dict[st
         return d1_alarms(log, prepared["d1"], tau)
     if detector == "D2_rsu_ph":
         return {region: ph_alarms(prepared["rsu_loss"][region], tau) for region in log.regions}
+    if detector == "D8_ddm":
+        series = prepared.get("d8") or d8_series(log)
+        return {region: ddm_alarms(series[region], tau) for region in log.regions}
     return {region: alarms(prepared["stats"][detector][region], tau) for region in log.regions}
 
 
 DETECTORS = ["D1_fedalert", "D2_rsu_ph"] + list(STAT_DETECTORS)
 NATIVE = {"D1_fedalert": 0.10}                     # published settings, reported alongside calibrated ones
+
+
+# ---- D8 (added for the strengthened study): DDM on the published model's error rate ----------------
+# DareFL (Drainakis et al., IFIP Networking 2024) schedules retraining with the Drift Detection Method
+# (Gama et al., 2004). Here each region's stream is the published model's errors on its trained vehicles'
+# batches, one block per round: p = errors / examples since the last reset, s = sqrt(p (1 - p) / N);
+# (p_min, s_min) are kept at the minimum of p + s once N >= DDM_MIN_N; alarm when p + s >= p_min + lam s_min
+# (lam = 3 in the original; calibrated here like every other threshold). After an alarm the test restarts.
+DDM_MIN_N = 30
+
+
+def d8_series(log: RunLog) -> dict[str, tuple[np.ndarray, np.ndarray]]:
+    vr, out = log.vr, {}
+    if "pub_errors" not in vr:
+        raise KeyError("D8 needs the pub_errors signal (logs from the strengthened study onwards)")
+    n_ex = vr["proto_n"].sum(axis=1)
+    for region in log.regions:
+        m = _region_mask(log, region)
+        e = np.bincount(vr["round"][m], weights=vr["pub_errors"][m], minlength=log.rounds)
+        n = np.bincount(vr["round"][m], weights=n_ex[m], minlength=log.rounds)
+        out[region] = (e, n)
+    return out
+
+
+def ddm_alarms(series: tuple[np.ndarray, np.ndarray], lam: float) -> list[int]:
+    e_s, n_s = series
+    out, quiet = [], -1
+    E = N = 0.0
+    best = np.inf
+    pmin = smin = None
+    for r in range(len(e_s)):
+        if n_s[r] <= 0:
+            continue
+        E += e_s[r]
+        N += n_s[r]
+        p = E / N
+        s = np.sqrt(max(p * (1 - p), 1e-12) / N)
+        if N >= DDM_MIN_N and p + s < best:
+            best, pmin, smin = p + s, p, s
+        if r >= BURN_IN and r > quiet and pmin is not None and p + s >= pmin + lam * smin:
+            out.append(r)
+            quiet = r + QUIET
+            E = N = 0.0
+            best, pmin, smin = np.inf, None, None
+    return out

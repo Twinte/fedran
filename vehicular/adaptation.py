@@ -123,7 +123,7 @@ class OnlineFedAlert:
                     for v, _, _ in a:
                         self.state[self._key(v, g)].update({"base": None, "buf": [], "need": RECAL})
                 else:                                           # after_mitigation (closed loop)
-                    self.hold[g] = r + MITIGATION
+                    self.hold[g] = r + MITIGATION + getattr(self, "extra_hold", 0)   # + validation period
                     keys = [k for k in self.state if (k[1] == g if self.context else k in {x[0] for x in a})]
                     for k in keys:
                         self.state[k].update({"base": None, "buf": [], "need": RECAL, "cpos": 0.0, "cneg": 0.0})
@@ -176,7 +176,43 @@ class OnlinePageHinkley:
                 self.quiet[g] = r + QUIET
                 self.st[g] = [0, 0.0, 0.0, 0.0]
                 if self.rebaseline != "at_alarm":
-                    self.hold[g] = r + MITIGATION
+                    self.hold[g] = r + MITIGATION + getattr(self, "extra_hold", 0)   # + validation period
+        return fired
+
+
+class OnlineDDM:
+    """D8 (detectors.ddm_alarms) one round at a time per region, on the published model's errors on the
+    region's trained vehicles' batches. Closed loop: at an alarm the test restarts after the mitigation."""
+
+    def __init__(self, lam: float, rebaseline: str = "at_alarm", regions=REGIONS):
+        from .detectors import DDM_MIN_N
+        self.lam, self.rebaseline, self.regions, self.min_n = lam, rebaseline, tuple(regions), DDM_MIN_N
+        self.st = {g: [0.0, 0.0, np.inf, None, None] for g in self.regions}    # E, N, best, pmin, smin
+        self.quiet = {g: -1 for g in self.regions}
+        self.hold = {g: -1 for g in self.regions}
+        self.alarms: dict[str, list[int]] = {g: [] for g in self.regions}
+
+    def step(self, r: int, rows: list[dict]) -> list[str]:
+        fired = []
+        for g in self.regions:
+            e = float(sum(x["errors"] for x in rows if x["region"] == g))
+            n = float(sum(x["n"] for x in rows if x["region"] == g))
+            if n <= 0 or r <= self.hold[g]:
+                continue
+            s = self.st[g]
+            s[0] += e
+            s[1] += n
+            p = s[0] / s[1]
+            sd = np.sqrt(max(p * (1 - p), 1e-12) / s[1])
+            if s[1] >= self.min_n and p + sd < s[2]:
+                s[2], s[3], s[4] = p + sd, p, sd
+            if r >= BURN_IN and r > self.quiet[g] and s[3] is not None and p + sd >= s[3] + self.lam * s[4]:
+                fired.append(g)
+                self.alarms[g].append(r)
+                self.quiet[g] = r + QUIET
+                self.st[g] = [0.0, 0.0, np.inf, None, None]
+                if self.rebaseline != "at_alarm":
+                    self.hold[g] = r + MITIGATION + getattr(self, "extra_hold", 0)   # + validation period
         return fired
 
 
@@ -262,11 +298,45 @@ class Policy:
             det = self.spec["detector"]
             if det == "D2":
                 self.detector = OnlinePageHinkley(float(self.spec["tau"]), rebaseline="after_mitigation", regions=self.regions)
+            elif det == "D8":
+                self.detector = OnlineDDM(float(self.spec["tau"]), rebaseline="after_mitigation", regions=self.regions)
             else:
                 self.detector = OnlineFedAlert(float(self.spec["tau"]), context=det == "D1c", rebaseline="after_mitigation",
                                                regions=self.regions)
         self.onset_round = onset_round or {}
         self.oracle_done = {g: False for g in self.regions}
+        # Validated retraining (the strengthened study's method): after a mitigation, `validate_rounds` rounds
+        # without uploads in which the region's trained vehicles score the pre-mitigation and the new regional
+        # model on their fresh batch (own current labels); the server keeps the new model only if its mean loss
+        # is lower, otherwise it restores the pre-mitigation model.
+        self.validate = int(self.spec.get("validate_rounds", 0))
+        if self.validate and self.detector is not None:
+            self.detector.extra_hold = self.validate
+        self.new_starts: list[str] = []
+        self.val = {g: [0.0, 0.0, 0] for g in self.regions}      # sum old loss, sum new loss, count
+        self.decisions: dict[str, list] = {g: [] for g in self.regions}
+
+    def validating(self, r: int, region: str) -> bool:
+        u = self.until[region]
+        return self.validate > 0 and u >= 0 and u < r <= u + self.validate
+
+    def record_validation(self, region: str, old_loss: float, new_loss: float) -> None:
+        v = self.val[region]
+        v[0] += old_loss
+        v[1] += new_loss
+        v[2] += 1
+
+    def validation_ends(self, r: int) -> list[str]:
+        return [g for g in self.regions if self.validate > 0 and self.until[g] >= 0 and r == self.until[g] + self.validate]
+
+    def decide(self, r: int, region: str) -> bool:
+        """True = keep the new model. Without any validation sample the new model is kept."""
+        old, new, n = self.val[region]
+        keep = n == 0 or new / n < old / n
+        self.decisions[region].append({"round": r, "keep": keep, "n": n,
+                                       "old_loss": old / n if n else None, "new_loss": new / n if n else None})
+        self.val[region] = [0.0, 0.0, 0]
+        return keep
 
     def allows_upload(self, r: int, region: str) -> bool:
         if self.mode in ("continuous", "always", "flash"):
@@ -283,11 +353,13 @@ class Policy:
 
     def end_of_round(self, r: int, rows: list[dict], trained_converted: dict[str, tuple[int, int]],
                      rsu_losses: dict[str, float] | None = None) -> None:
-        """Decide mitigations that start at round r + 1."""
+        """Decide mitigations that start at round r + 1 (listed in self.new_starts)."""
         starts = []
         if self.mode == "triggered":
             starts = self.detector.step(r, rsu_losses or {}) if isinstance(self.detector, OnlinePageHinkley) \
                 else self.detector.step(r, rows)
+            # an alarm during a validation period cannot start a new mitigation before the decision
+            starts = [g for g in starts if not self.validating(r, g) and not self.validating(r + 1, g)]
         elif self.mode == "oracle":
             for g in self.regions:
                 if self.oracle_done[g] or g not in self.onset_round:
@@ -296,12 +368,15 @@ class Policy:
                 if r + 1 >= self.onset_round[g] or (r >= BURN_IN and n >= 5 and conv / n >= CONVERTED_SHARE):
                     starts.append(g)
                     self.oracle_done[g] = True
+        self.new_starts = list(starts)
         for g in starts:
             self.episodes[g].append(r + 1)
             self.until[g] = r + MITIGATION
 
     def summary(self) -> dict:
         out = {"mode": self.mode, "spec": self.spec, "episodes": self.episodes, "mitigation_rounds": MITIGATION}
+        if self.validate:
+            out["validation"] = self.decisions
         if self.detector is not None:
             out["alarms"] = self.detector.alarms
         return out

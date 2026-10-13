@@ -101,7 +101,8 @@ class DetectionLogger:
         probs = torch.softmax(functional_call(self.model, state, (x,)), dim=1)
         sums = torch.zeros(10, 10, device=x.device).index_add_(0, y, probs)
         counts = torch.bincount(y, minlength=10)
-        return sums.cpu().numpy(), counts.cpu().numpy()
+        errors = int((probs.argmax(1) != y).sum())
+        return sums.cpu().numpy(), counts.cpu().numpy(), errors
 
     def after_training(self, r: int, members: list[str], pre: list[dict], post: list[dict],
                        xs: torch.Tensor, ys: torch.Tensor, present: dict, synced: dict, published: dict,
@@ -117,7 +118,7 @@ class DetectionLogger:
             region = present[v]
             pub = published[region][1]
             div = (post_flat[i] - torch.cat([pub[k].reshape(-1) for k in self.keys])).norm()
-            ps, pn = self._proto(pub, xs[i], ys[i])
+            ps, pn, errs = self._proto(pub, xs[i], ys[i])
             self.rows["round"].append(r)
             self.rows["vehicle"].append(self.index[v])
             self.rows["region"].append(self.code(region))
@@ -130,6 +131,7 @@ class DetectionLogger:
             self.rows["bright"].append(bright[i].cpu().numpy())
             self.rows["proto_sum"].append(ps.astype(np.float32))
             self.rows["proto_n"].append(pn.astype(np.int16))
+            self.rows["pub_errors"].append(errs)               # D8 (DDM): published model's errors on the batch
             self.rows["sketch"].append(sketch[i].cpu().numpy().astype(np.float16))
             # clone: a view would keep the whole group tensor alive on the GPU (memory leak)
             self.latest[v] = (r, delta[i].detach().clone(), sketch[i].detach().clone())

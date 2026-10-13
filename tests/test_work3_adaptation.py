@@ -91,3 +91,43 @@ def test_flash_local_early_stopping_limits():
         assert all(torch.equal(a[k], b[k]) for k in a)
     for a, b in zip(full, ref):
         assert all(torch.allclose(a[k], b[k]) for k in a)
+
+
+@pytest.mark.parametrize("lam", [2.0, 3.0, 6.0])
+def test_online_ddm_matches_offline(lam):
+    from vehicular.adaptation import OnlineDDM
+    rng = np.random.default_rng(1)
+    regions = ("D0", "D1")
+    rows_by_round, series = {}, {g: (np.zeros(500), np.zeros(500)) for g in regions}
+    for r in range(500):
+        rows = []
+        for k, g in enumerate(regions):
+            p = 0.25 if r < 300 + 50 * k else 0.45                 # a real change at round 300 / 350
+            for v in range(rng.integers(0, 6)):
+                n = int(rng.integers(1, 9))
+                e = int(rng.binomial(n, p))
+                rows.append({"vehicle": 10 * k + v, "region": g, "errors": e, "n": n})
+                series[g][0][r] += e
+                series[g][1][r] += n
+        rows_by_round[r] = rows
+    det = OnlineDDM(lam, rebaseline="at_alarm", regions=regions)
+    for r in range(500):
+        det.step(r, rows_by_round[r])
+    assert det.alarms == {g: D.ddm_alarms(series[g], lam) for g in regions}
+    assert any(det.alarms[g] for g in regions) if lam <= 3 else True
+
+
+def test_validated_retraining_window_and_decision():
+    from vehicular.adaptation import MITIGATION, Policy
+    pol = Policy({"mode": "oracle", "validate_rounds": 6}, {"D0": 400, "D1": 10_000}, regions=("D0", "D1"))
+    for r in range(398):
+        pol.end_of_round(r, [], {"D0": (0, 0), "D1": (0, 0)})
+    pol.end_of_round(399, [], {"D0": (0, 0), "D1": (0, 0)})     # onset reached: mitigation 400 .. 400 + M - 1
+    assert pol.new_starts == ["D0"] and pol.allows_upload(400, "D0") and not pol.allows_upload(400 + MITIGATION, "D0")
+    first, last = 399 + MITIGATION + 1, 399 + MITIGATION + 6
+    assert not pol.validating(first - 1, "D0") and pol.validating(first, "D0") and pol.validating(last, "D0")
+    assert not pol.validating(last + 1, "D0") and pol.validation_ends(last) == ["D0"]
+    pol.record_validation("D0", old_loss=1.0, new_loss=1.2)
+    assert pol.decide(last, "D0") is False                         # new model worse: roll back
+    pol.record_validation("D0", old_loss=1.0, new_loss=0.8)
+    assert pol.decide(last, "D0") is True

@@ -35,6 +35,7 @@ from pathlib import Path
 import numpy as np
 import pyarrow.parquet as pq
 import torch
+from torch.func import functional_call
 
 from pilot.core import SmallCNN, clone_state, local_updates, normalise
 from robustness.core import Reservoir
@@ -360,6 +361,7 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
         p3eval = P3Evaluator(model, test_pools, region_domain, concept, keyed_seed("work3-p3-eval"), regions=REGIONS)
         log["uploads_gated"] = 0
         dlog_cursor = 0
+        val_snapshot: dict[str, dict] = {}
     started = time.time()
 
     def next_change(vehicle: str, region: str, after: float) -> float | None:
@@ -456,6 +458,16 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 dlog.after_training(r, [v for v, _, _ in members], pre_states,
                                     [personal[v] for v, _, _ in members], xs, ys, present, synced,
                                     published, concept.converted)
+            if policy is not None and policy.validate:
+                # validated retraining: vehicles score the pre-mitigation and the new regional model on their
+                # fresh batch (own current labels); only two losses per vehicle are reported
+                with torch.no_grad():
+                    for i, (vehicle, _, _) in enumerate(members):
+                        g = present[vehicle]
+                        if g in val_snapshot and policy.validating(r, g):
+                            old = torch.nn.functional.cross_entropy(functional_call(model, val_snapshot[g], (xs[i],)), ys[i])
+                            new = torch.nn.functional.cross_entropy(functional_call(model, published[g][1], (xs[i],)), ys[i])
+                            policy.record_validation(g, float(old), float(new))
         # --- communication
         completed_downloads, completed_uploads = [], defaultdict(list)
         if alpha > 0:
@@ -513,13 +525,21 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 else:
                     log["zero_participant_aggregations"] += 1
                 published[region] = (versions[region], clone_state(servers[region]))
+        if policy is not None and policy.validate:
+            for g in policy.validation_ends(r):
+                if not policy.decide(r, g) and g in val_snapshot:     # roll back to the pre-mitigation model
+                    servers[g] = clone_state(val_snapshot[g])
+                    versions[g] += 1
+                    published[g] = (versions[g], clone_state(servers[g]))
+                    log["rollbacks"] = log.get("rollbacks", 0) + 1
         if dlog is not None:
             dlog.after_round(r, present, synced, published, concept.converted, concept, start, evaluate)
         if policy is not None:
             rw, n = dlog.rows, len(dlog.rows["round"])
             rows = [{"vehicle": rw["vehicle"][i], "region": REGIONS[int(rw["region"][i])],
                      "synced_here": rw["synced_here"][i], "ce_loss": rw["ce_loss"][i], "grad_norm": rw["grad_norm"][i],
-                     "div_l2": rw["div_l2"][i], "converted": rw["converted"][i]} for i in range(dlog_cursor, n)]
+                     "div_l2": rw["div_l2"][i], "converted": rw["converted"][i], "errors": rw["pub_errors"][i],
+                     "n": int(rw["proto_n"][i].sum())} for i in range(dlog_cursor, n)]
             dlog_cursor = n
             trained_converted = {g: (sum(x["region"] == g for x in rows),
                                      sum(x["region"] == g and x["converted"] for x in rows)) for g in REGIONS}
@@ -527,6 +547,9 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
             rsu_losses = {REGIONS[int(code)]: loss for rr, code, loss
                           in zip(dlog.rsu["round"][-k:], dlog.rsu["residential"][-k:], dlog.rsu["loss"][-k:]) if rr == r}
             policy.end_of_round(r, rows, trained_converted, rsu_losses)
+            for g in policy.new_starts:                              # pre-mitigation model, for validation
+                if policy.validate:
+                    val_snapshot[g] = clone_state(servers[g])
             p3eval.maybe_evaluate(r, start, present, personal, published, dlog.index)
         if snapshot_every and (r + 1) % snapshot_every == 0:
             snap_dir = (out_root / ("runs" if run_tag is None else f"runs_{run_tag}") / assignment_name
