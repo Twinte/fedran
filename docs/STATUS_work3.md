@@ -211,6 +211,15 @@ Single place to resume this study. VEDRA's own status stays in `fedran/docs/STAT
   1. Adaptation pays: D1c-triggered over frozen +2.7 at S1 and +10.0 at S2, 12/12 each.
   2. D1c timing equals the oracle (−0.3, CI includes 0) and D2 (+0.04 at S2), with vehicle signals only.
   3. Detection saves communication rather than accuracy: about 3 % of the uploads of Flash / always and 19–42 % of D1's. Continuous strong adaptation stays 4 pp more accurate at S2; D1c gets about 70 % of Flash's gain.
-  4. False adaptation costs about 0.6 pp per episode: D1c 1.7 episodes without change (−1.05); D1 8.8 episodes (−1.14), so the first episodes do most of the damage to a frozen model. The 0.5 FA per region-hour calibration budget (≈1.5 false episodes per run) does not fit a 0.5 pp margin: the FA budget should come from the cost of one adaptation (design lesson; not retuned).
+  4. False adaptation costs accuracy in the residential region only (see breakdown). Superseded reading: "about 0.6 pp per episode" is not supported, since the cost is not proportional to the number of episodes. The 0.5 FA per region-hour calibration budget (about 1.5 false episodes per run, all in residential) does not fit a 0.5 pp margin (design lesson; not retuned).
   5. Without change, gentle continuous training helps (+1.2 vs frozen) while strong continuous training hurts (−1.2 to −1.3).
 - **Next:** descriptive breakdowns by direction and traffic seed, then the write-up.
+- **Descriptive breakdown** (`artifacts/work3/p3/p3_breakdown.txt`):
+  - **Region decides.**
+    - Without change, all false episodes of D1 and D1c are in residential (city 0.0). D1c vs frozen: city +0.01, residential −4.65.
+    - always and Flash also lose about 7 pp in residential without change; the city is unharmed.
+    - Under change, D1c vs frozen: city +4.7 (S1) and +12.2 (S2), 12/12; residential −4.1 (S1; the oracle −1.4) and +2.3 (S2).
+    - Reading (hypothesis): strong retraining with the few moving vehicles of residential overfits the regional model. Whether a drift deserves adaptation depends on the region's data volume as well as the drift.
+  - **Traffic seeds agree:** D1c vs frozen at S2 is +9.8 (t42) and +10.1 (t43); vs Flash −3.9 for both.
+  - **Direction:** S2 gain is +14.0 night→day (B2b) vs +5.9 day→night (B2a). D1c − D1 differences sit in residential at S2 (−2.0), where D1's many episodes happen to help.
+  - **Episodes vs no-change cost** (D1 + D1c pooled): 1 → −0.6, 2 → −1.5, 3–5 → −0.3, ≥ 11 → −2.6 pp (small n). Not proportional.
