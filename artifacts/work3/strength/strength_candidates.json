@@ -1,0 +1,294 @@
+{
+ "maps": {
+  "M1 truck->car": {
+   "3": 2
+  },
+  "M2 ped->car": {
+   "0": 2
+  },
+  "M3 light->sign": {
+   "8": 9
+  },
+  "M4 swap ped<->truck": {
+   "0": 3,
+   "3": 0
+  },
+  "M5 swap light<->sign": {
+   "8": 9,
+   "9": 8
+  },
+  "M6 swap car<->truck": {
+   "2": 3,
+   "3": 2
+  },
+  "M7 swap car<->sign": {
+   "2": 9,
+   "9": 2
+  },
+  "M8 cycle ped>car>truck>light>sign>ped": {
+   "0": 2,
+   "2": 3,
+   "3": 8,
+   "8": 9,
+   "9": 0
+  }
+ },
+ "summary": {
+  "M1 truck->car": {
+   "city_day": {
+    "macro_drop_pp": -6.492530727660939,
+    "acc_drop_pp": 0.39999882380167645,
+    "label_share_pct": 3.700000047683716
+   },
+   "city_dusk": {
+    "macro_drop_pp": -5.617647395233448,
+    "acc_drop_pp": 0.28888781865437824,
+    "label_share_pct": 1.6333332285284996
+   },
+   "city_night": {
+    "macro_drop_pp": -10.795864053422656,
+    "acc_drop_pp": -0.14444589614868164,
+    "label_share_pct": 1.3000000268220901
+   },
+   "res_day": {
+    "macro_drop_pp": -5.659550015190727,
+    "acc_drop_pp": 0.09999871253967285,
+    "label_share_pct": 1.3333333656191826
+   },
+   "res_dusk": {
+    "macro_drop_pp": -11.79274888861255,
+    "acc_drop_pp": -0.6461083889007568,
+    "label_share_pct": 1.3215859420597553
+   },
+   "res_night": {
+    "macro_drop_pp": -10.837694620850632,
+    "acc_drop_pp": -0.2500613530476888,
+    "label_share_pct": 0.7501875516027212
+   }
+  },
+  "M2 ped->car": {
+   "city_day": {
+    "macro_drop_pp": 4.00088502582102,
+    "acc_drop_pp": 8.64444375038147,
+    "label_share_pct": 13.199999928474426
+   },
+   "city_dusk": {
+    "macro_drop_pp": 3.019959678451817,
+    "acc_drop_pp": 7.055556774139404,
+    "label_share_pct": 12.533333897590637
+   },
+   "city_night": {
+    "macro_drop_pp": 0.7089855469801402,
+    "acc_drop_pp": 2.466664711634318,
+    "label_share_pct": 4.29999977350235
+   },
+   "res_day": {
+    "macro_drop_pp": -4.014177791447295,
+    "acc_drop_pp": 0.822220245997111,
+    "label_share_pct": 3.566666692495346
+   },
+   "res_dusk": {
+    "macro_drop_pp": -1.1864534512278482,
+    "acc_drop_pp": 1.2628515561421711,
+    "label_share_pct": 3.9647579193115234
+   },
+   "res_night": {
+    "macro_drop_pp": -5.171632309925201,
+    "acc_drop_pp": -0.01250306765238444,
+    "label_share_pct": 0.9752438403666019
+   }
+  },
+  "M3 light->sign": {
+   "city_day": {
+    "macro_drop_pp": 10.364025598286867,
+    "acc_drop_pp": 9.844444195429483,
+    "label_share_pct": 13.366666436195374
+   },
+   "city_dusk": {
+    "macro_drop_pp": 12.256834548192758,
+    "acc_drop_pp": 13.5444442431132,
+    "label_share_pct": 15.799999237060547
+   },
+   "city_night": {
+    "macro_drop_pp": 15.289045097119057,
+    "acc_drop_pp": 17.133331298828125,
+    "label_share_pct": 20.29999941587448
+   },
+   "res_day": {
+    "macro_drop_pp": 7.209950313388229,
+    "acc_drop_pp": 3.844443957010905,
+    "label_share_pct": 5.966666713356972
+   },
+   "res_dusk": {
+    "macro_drop_pp": 8.622665614724676,
+    "acc_drop_pp": 4.787079493204753,
+    "label_share_pct": 8.370044082403183
+   },
+   "res_night": {
+    "macro_drop_pp": 14.304267788079917,
+    "acc_drop_pp": 7.726931571960449,
+    "label_share_pct": 8.77719447016716
+   }
+  },
+  "M4 swap ped<->truck": {
+   "city_day": {
+    "macro_drop_pp": 23.70370370370371,
+    "acc_drop_pp": 11.422220865885416,
+    "label_share_pct": 16.899999976158142
+   },
+   "city_dusk": {
+    "macro_drop_pp": 23.80880011579099,
+    "acc_drop_pp": 9.65555707613627,
+    "label_share_pct": 14.166666567325592
+   },
+   "city_night": {
+    "macro_drop_pp": 19.630292188431728,
+    "acc_drop_pp": 3.3999999364217124,
+    "label_share_pct": 5.59999980032444
+   },
+   "res_day": {
+    "macro_drop_pp": 18.23987538940811,
+    "acc_drop_pp": 2.3222227891286216,
+    "label_share_pct": 4.899999871850014
+   },
+   "res_dusk": {
+    "macro_drop_pp": 14.962962962962962,
+    "acc_drop_pp": 2.49632994333903,
+    "label_share_pct": 5.286343768239021
+   },
+   "res_night": {
+    "macro_drop_pp": 14.487179487179489,
+    "acc_drop_pp": 0.650163491566976,
+    "label_share_pct": 1.7254313454031944
+   }
+  },
+  "M5 swap light<->sign": {
+   "city_day": {
+    "macro_drop_pp": 31.267118709695264,
+    "acc_drop_pp": 24.755557378133137,
+    "label_share_pct": 31.400001049041748
+   },
+   "city_dusk": {
+    "macro_drop_pp": 28.978540550335214,
+    "acc_drop_pp": 23.188889026641846,
+    "label_share_pct": 32.100000977516174
+   },
+   "city_night": {
+    "macro_drop_pp": 33.62032744132136,
+    "acc_drop_pp": 32.3111097017924,
+    "label_share_pct": 38.43333423137665
+   },
+   "res_day": {
+    "macro_drop_pp": 28.69895320015034,
+    "acc_drop_pp": 15.466666221618652,
+    "label_share_pct": 20.666666328907013
+   },
+   "res_dusk": {
+    "macro_drop_pp": 28.034341172079138,
+    "acc_drop_pp": 15.09544849395752,
+    "label_share_pct": 20.792952179908752
+   },
+   "res_night": {
+    "macro_drop_pp": 33.92492039550863,
+    "acc_drop_pp": 17.09177295366923,
+    "label_share_pct": 20.255063474178314
+   }
+  },
+  "M6 swap car<->truck": {
+   "city_day": {
+    "macro_drop_pp": 18.33148901851192,
+    "acc_drop_pp": 39.23333287239075,
+    "label_share_pct": 51.73333287239075
+   },
+   "city_dusk": {
+    "macro_drop_pp": 20.18662962567225,
+    "acc_drop_pp": 42.68888930479685,
+    "label_share_pct": 52.56666541099548
+   },
+   "city_night": {
+    "macro_drop_pp": 14.947396999932117,
+    "acc_drop_pp": 46.69999877611796,
+    "label_share_pct": 55.86666464805603
+   },
+   "res_day": {
+    "macro_drop_pp": 18.375476299344616,
+    "acc_drop_pp": 61.6111104687055,
+    "label_share_pct": 74.23333525657654
+   },
+   "res_dusk": {
+    "macro_drop_pp": 9.392953929539297,
+    "acc_drop_pp": 68.60499332348506,
+    "label_share_pct": 73.56828451156616
+   },
+   "res_night": {
+    "macro_drop_pp": 12.577519379844965,
+    "acc_drop_pp": 74.24356142679851,
+    "label_share_pct": 78.16954255104065
+   }
+  },
+  "M7 swap car<->sign": {
+   "city_day": {
+    "macro_drop_pp": 32.09621578771161,
+    "acc_drop_pp": 52.66666611035665,
+    "label_share_pct": 66.06666445732117
+   },
+   "city_dusk": {
+    "macro_drop_pp": 29.498861515291026,
+    "acc_drop_pp": 53.33333412806193,
+    "label_share_pct": 67.2333300113678
+   },
+   "city_night": {
+    "macro_drop_pp": 33.540678488866526,
+    "acc_drop_pp": 60.14444331328074,
+    "label_share_pct": 72.69999980926514
+   },
+   "res_day": {
+    "macro_drop_pp": 32.32608269645308,
+    "acc_drop_pp": 73.1777769823869,
+    "label_share_pct": 87.59999871253967
+   },
+   "res_dusk": {
+    "macro_drop_pp": 33.2205500778412,
+    "acc_drop_pp": 77.15124885241191,
+    "label_share_pct": 84.66960787773132
+   },
+   "res_night": {
+    "macro_drop_pp": 33.20432436540508,
+    "acc_drop_pp": 81.77044341961543,
+    "label_share_pct": 88.89722228050232
+   }
+  },
+  "M8 cycle ped>car>truck>light>sign>ped": {
+   "city_day": {
+    "macro_drop_pp": 69.87736909754157,
+    "acc_drop_pp": 74.24444407224655,
+    "label_share_pct": 96.33333086967468
+   },
+   "city_dusk": {
+    "macro_drop_pp": 67.86946758482873,
+    "acc_drop_pp": 74.7111115604639,
+    "label_share_pct": 97.2000002861023
+   },
+   "city_night": {
+    "macro_drop_pp": 68.87134931994676,
+    "acc_drop_pp": 82.72222075611353,
+    "label_share_pct": 98.60000014305115
+   },
+   "res_day": {
+    "macro_drop_pp": 59.910267053623556,
+    "acc_drop_pp": 79.04444374144077,
+    "label_share_pct": 98.4666645526886
+   },
+   "res_dusk": {
+    "macro_drop_pp": 55.495064999175554,
+    "acc_drop_pp": 85.81497861693303,
+    "label_share_pct": 98.3259916305542
+   },
+   "res_night": {
+    "macro_drop_pp": 58.13056110935728,
+    "acc_drop_pp": 91.88547215114038,
+    "label_share_pct": 99.39985275268555
+   }
+  }
+ }
+}

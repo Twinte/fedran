@@ -71,8 +71,13 @@ def _flat(stacked: dict, keys: list[str]) -> torch.Tensor:
 
 class DetectionLogger:
     def __init__(self, model, device: str, *, keys: list[str], cohort: list[str], contacts_file: Path,
-                 rsu_pools: dict[str, dict], seed: int, sketch_dim: int = 256):
+                 rsu_pools: dict[str, dict], seed: int, sketch_dim: int = 256,
+                 regions: tuple[str, ...] = ("city street", "residential")):
         self.model, self.device, self.keys = model, device, keys
+        # Region codes in the logs: for VEDRA's two road-class regions a bool (True = residential),
+        # exactly as in P1/P2 and P1/P2-bis; for any other region map the index into `regions`.
+        default = tuple(regions) == ("city street", "residential")
+        self.code = (lambda g: g == "residential") if default else (lambda g: regions.index(g))
         self.index = {v: k for k, v in enumerate(cohort)}
         n_params = sum(p.numel() for p in model.parameters())
         gen = torch.Generator().manual_seed(seed % 2**63)
@@ -115,7 +120,7 @@ class DetectionLogger:
             ps, pn = self._proto(pub, xs[i], ys[i])
             self.rows["round"].append(r)
             self.rows["vehicle"].append(self.index[v])
-            self.rows["region"].append(region == "residential")
+            self.rows["region"].append(self.code(region))
             self.rows["synced_here"].append(synced.get(v) == region)
             self.rows["converted"].append(v in converted)
             self.rows["ce_loss"].append(float(losses[i]))
@@ -140,7 +145,7 @@ class DetectionLogger:
             approx = float(torch.nn.functional.cosine_similarity(sa, sb, dim=0))
             for k, val in (("round", r), ("a", self.index[a]), ("b", self.index[b]), ("cos_exact", 1 - exact),
                            ("cos_sketch", 1 - approx), ("age_a", r - ra), ("age_b", r - rb),
-                           ("res_a", present[a] == "residential"), ("res_b", present[b] == "residential"),
+                           ("res_a", self.code(present[a])), ("res_b", self.code(present[b])),
                            ("synced_a", synced.get(a) == present[a]), ("synced_b", synced.get(b) == present[b]),
                            ("conv_a", a in converted), ("conv_b", b in converted), ("dist", dist), ("state", state)):
                 self.v2v[k].append(val)
@@ -148,7 +153,7 @@ class DetectionLogger:
             y = concept.remap(pool["y"]) if concept.active(region, t) else pool["y"]
             res = evaluate(self.model, published[region][1], {"x": pool["x"], "y": y})
             self.rsu["round"].append(r)
-            self.rsu["residential"].append(region == "residential")
+            self.rsu["residential"].append(self.code(region))
             self.rsu["loss"].append(res["loss"])
             self.rsu["accuracy"].append(res["accuracy"])
             self.rsu["supported_macro"].append(float(np.mean([res["class_correct"][c] / max(1, res["class_count"][c])

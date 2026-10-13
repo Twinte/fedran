@@ -45,7 +45,7 @@ from .learning import aggregate, mix_personal, payload_bytes
 from .most import load_main_config
 from .schedule import build_schedule, keyed_seed, region_lookup
 
-REGIONS = ("city street", "residential")
+REGIONS = DEFAULT_REGIONS = ("city street", "residential")
 
 
 def state_hash(state: dict) -> str:
@@ -207,6 +207,8 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
     not change the simulation, rows get a "diag_server" field)."""
     config, source = load_main_config(config_file)
     main = config["main"]
+    # Region map: VEDRA's two road-class regions unless the config declares others (work 3 districts).
+    REGIONS = tuple(main.get("regions", DEFAULT_REGIONS))
     learn, data = main["learning"], main["data"]
     out_root = input_path(source, config["output_dir"])
     inputs = out_root / "inputs"
@@ -222,7 +224,7 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
     # to the city-street domain of the assignment.
     region_domain = dict(assignment["regions"])
     if cfg.get("unchanged_distribution"):
-        region_domain = {region: assignment["regions"]["city street"] for region in REGIONS}
+        region_domain = {region: assignment["regions"][REGIONS[0]] for region in REGIONS}
     pool_dir = input_path(source, data["pool_dir"])
     train_pools = {d: load_pool(pool_dir, f"{d}_train", device) for d in set(region_domain.values())}
     test_domains = sorted(set(region_domain.values()))
@@ -330,7 +332,8 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
             rsu_pools[region] = {"x": pool["x"][pick], "y": pool["y"][pick]}
         dlog = DetectionLogger(model, device, keys=list(model.state_dict().keys()), cohort=cohort,
                                contacts_file=input_path(source, spec["contacts"]), rsu_pools=rsu_pools,
-                               seed=keyed_seed("work3-sketch"), sketch_dim=int(spec.get("sketch_dim", 256)))
+                               seed=keyed_seed("work3-sketch"), sketch_dim=int(spec.get("sketch_dim", 256)),
+                               regions=REGIONS)
     # --- optional mitigations (configuration keys; all off by default)
     provenance = cfg.get("aggregation", "all") == "provenance"     # A: withhold uploads of foreign lineage
     region_cache = bool(cfg.get("region_cache"))                   # C: per-region model cache on vehicles
@@ -344,6 +347,19 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
     caches: dict[str, dict[str, dict]] = defaultdict(dict)
     if provenance or region_cache or severity:
         log.update({"uploads_withheld": 0, "cache_hits": 0, "severity_full_incorporations": 0})
+    # --- work 3 P3: alarm-triggered adaptation (configuration key "policy", else main.policy;
+    # absent = continuous FedAvg without P3 evaluation, unchanged)
+    policy = p3eval = None
+    policy_spec = cfg.get("policy", main.get("policy"))
+    if policy_spec is not None:
+        from .adaptation import P3Evaluator, Policy
+        if dlog is None:
+            raise ValueError("main.policy needs --log-detection (the online detectors read the logged signals)")
+        onset = (main.get("concept_change") or {}).get("onset_s", {})
+        policy = Policy(policy_spec, {g: int((float(s) - t0) / round_s) for g, s in onset.items()}, regions=REGIONS)
+        p3eval = P3Evaluator(model, test_pools, region_domain, concept, keyed_seed("work3-p3-eval"), regions=REGIONS)
+        log["uploads_gated"] = 0
+        dlog_cursor = 0
     started = time.time()
 
     def next_change(vehicle: str, region: str, after: float) -> float | None:
@@ -405,8 +421,9 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 for pool, idx, obs_region in available:
                     archive.observe([pool_code[pool] * 10**7 + idx], region_code[obs_region])
             if examples:
-                groups[len(examples)].append((vehicle, examples, len({(p, i) for p, i, _ in current})))
-        for n, members in groups.items():
+                strong = policy is not None and policy.mitigating(r, region)      # P3 mitigation training
+                groups[(len(examples), strong)].append((vehicle, examples, len({(p, i) for p, i, _ in current})))
+        for (n, strong), members in groups.items():
             xs = torch.stack([torch.stack([train_pools[p]["x"][i] for p, i in ex]) for _, ex, _ in members])
             ys = torch.stack([torch.stack([train_pools[p]["y"][i] for p, i in ex]) for _, ex, _ in members])
             if concept:
@@ -414,7 +431,18 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 if bool(conv.any()):
                     ys = torch.where(conv[:, None], concept.remap(ys), ys)
             pre_states = [personal[v] for v, _, _ in members]
-            updated = local_updates(model, pre_states, xs, ys, batch, lr, logit_bias=logit_bias)
+            if strong:
+                m_lr = float(policy.mitigation_lr if policy.mitigation_lr is not None else lr)
+                if policy.mode == "flash":
+                    from .adaptation import flash_local
+                    updated = flash_local(model, pre_states, xs, ys, batch, m_lr, policy.mitigation_epochs,
+                                          float(policy.spec.get("gamma", 0.04)), logit_bias=logit_bias)
+                else:
+                    updated = local_updates(model, pre_states, xs, ys, batch, m_lr, logit_bias=logit_bias)
+                    for _ in range(policy.mitigation_epochs - 1):
+                        updated = local_updates(model, updated, xs, ys, batch, m_lr, logit_bias=logit_bias)
+            else:
+                updated = local_updates(model, pre_states, xs, ys, batch, lr, logit_bias=logit_bias)
             for (vehicle, _, distinct), state in zip(members, updated):
                 # local_updates returns views into one stacked tensor; copying
                 # releases the stack instead of keeping it alive per vehicle.
@@ -436,6 +464,8 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
                 cancel = next_change(vehicle, region, start)
                 if provenance and vehicle in pre_upload and synced.get(vehicle) != region:
                     log["uploads_withheld"] += 1               # model descends from another region
+                elif policy is not None and vehicle in pre_upload and not policy.allows_upload(r, region):
+                    log["uploads_gated"] += 1                  # P3: region not in mitigation
                 elif vehicle in pre_upload and pre_upload[vehicle][1] > 0:
                     tid = f"{r}:{vehicle}:up"
                     transfers.append(Transfer(tid, vehicle, region, "upload", model_bytes,
@@ -476,13 +506,28 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
             for region in REGIONS:
                 received = completed_uploads.get(region, [])
                 if received:
-                    servers[region] = aggregate([(s, w) for s, w in received], servers[region])
+                    averaged = aggregate([(s, w) for s, w in received], servers[region])
+                    servers[region] = (policy.flash[region].step(servers[region], averaged)
+                                       if policy is not None and policy.flash else averaged)
                     versions[region] += 1
                 else:
                     log["zero_participant_aggregations"] += 1
                 published[region] = (versions[region], clone_state(servers[region]))
         if dlog is not None:
             dlog.after_round(r, present, synced, published, concept.converted, concept, start, evaluate)
+        if policy is not None:
+            rw, n = dlog.rows, len(dlog.rows["round"])
+            rows = [{"vehicle": rw["vehicle"][i], "region": REGIONS[int(rw["region"][i])],
+                     "synced_here": rw["synced_here"][i], "ce_loss": rw["ce_loss"][i], "grad_norm": rw["grad_norm"][i],
+                     "div_l2": rw["div_l2"][i], "converted": rw["converted"][i]} for i in range(dlog_cursor, n)]
+            dlog_cursor = n
+            trained_converted = {g: (sum(x["region"] == g for x in rows),
+                                     sum(x["region"] == g and x["converted"] for x in rows)) for g in REGIONS}
+            k = len(REGIONS)
+            rsu_losses = {REGIONS[int(code)]: loss for rr, code, loss
+                          in zip(dlog.rsu["round"][-k:], dlog.rsu["residential"][-k:], dlog.rsu["loss"][-k:]) if rr == r}
+            policy.end_of_round(r, rows, trained_converted, rsu_losses)
+            p3eval.maybe_evaluate(r, start, present, personal, published, dlog.index)
         if snapshot_every and (r + 1) % snapshot_every == 0:
             snap_dir = (out_root / ("runs" if run_tag is None else f"runs_{run_tag}") / assignment_name
                         / f"seed{training_seed}" / configuration_name / "server_snapshots")
@@ -587,9 +632,15 @@ def run_block(config_file: Path, assignment_name: str, training_seed: int,
         manifest["concept_change"] = {"spec": main["concept_change"], "converted": len(concept.converted)}
         save_json(run_dir / "converted.json", concept.converted)
     if dlog is not None:
-        dlog.save(run_dir, {"spec": main["detection"], "cohort": cohort, "concept_change": main.get("concept_change"),
-                            "converted_s": concept.converted, "round_s": round_s, "t0": t0})
+        meta = {"spec": main["detection"], "cohort": cohort, "concept_change": main.get("concept_change"),
+                "converted_s": concept.converted, "round_s": round_s, "t0": t0}
+        if REGIONS != DEFAULT_REGIONS:
+            meta["regions"] = list(REGIONS)          # region codes in the logs are indices into this list
+        dlog.save(run_dir, meta)
         manifest["detection_logged"] = True
+    if policy is not None:
+        p3eval.save(run_dir / "p3")
+        manifest["policy"] = policy.summary()
     save_json(run_dir / "manifest.json", manifest)
     return manifest
 

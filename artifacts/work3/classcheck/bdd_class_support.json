@@ -1,0 +1,466 @@
+{
+ "classes": {
+  "0": "pedestrian",
+  "1": "rider",
+  "2": "car",
+  "3": "truck",
+  "4": "bus",
+  "5": "train",
+  "6": "motorcycle",
+  "7": "bicycle",
+  "8": "traffic light",
+  "9": "traffic sign"
+ },
+ "by_scene": {
+  "city street": {
+   "n": 980311,
+   "videos": 33606,
+   "share_pct": {
+    "pedestrian": 9.559619345289404,
+    "rider": 0.4393503694235809,
+    "car": 51.813455117814655,
+    "truck": 2.3281387233235167,
+    "bus": 1.0091695390544428,
+    "train": 0.008874734650534372,
+    "motorcycle": 0.27654489238619173,
+    "bicycle": 0.7340527648878774,
+    "traffic light": 16.29778713081869,
+    "traffic sign": 17.533007382351112
+   },
+   "count": {
+    "pedestrian": 93714,
+    "rider": 4307,
+    "car": 507933,
+    "truck": 22823,
+    "bus": 9893,
+    "train": 87,
+    "motorcycle": 2711,
+    "bicycle": 7196,
+    "traffic light": 159769,
+    "traffic sign": 171878
+   }
+  },
+  "highway": {
+   "n": 280626,
+   "videos": 16147,
+   "share_pct": {
+    "pedestrian": 1.2824898619514942,
+    "rider": 0.14788366010277024,
+    "car": 63.26854959982325,
+    "truck": 3.060300898705038,
+    "bus": 0.8987050380221362,
+    "train": 0.019955385459650924,
+    "motorcycle": 0.10476577366316735,
+    "bicycle": 0.13434250568372139,
+    "traffic light": 6.70180239892241,
+    "traffic sign": 24.38120487766636
+   },
+   "count": {
+    "pedestrian": 3599,
+    "rider": 415,
+    "car": 177548,
+    "truck": 8588,
+    "bus": 2522,
+    "train": 56,
+    "motorcycle": 294,
+    "bicycle": 377,
+    "traffic light": 18807,
+    "traffic sign": 68420
+   }
+  },
+  "residential": {
+   "n": 150073,
+   "videos": 8000,
+   "share_pct": {
+    "pedestrian": 2.9932099711473747,
+    "rider": 0.24721302299547554,
+    "car": 74.8275839091642,
+    "truck": 1.6451993363229895,
+    "bus": 0.4857635950504088,
+    "train": 0.003331711900208565,
+    "motorcycle": 0.2692023215368521,
+    "bicycle": 0.3884776075643187,
+    "traffic light": 6.3402477460969,
+    "traffic sign": 12.799770778221266
+   },
+   "count": {
+    "pedestrian": 4492,
+    "rider": 371,
+    "car": 112296,
+    "truck": 2469,
+    "bus": 729,
+    "train": 5,
+    "motorcycle": 404,
+    "bicycle": 583,
+    "traffic light": 9515,
+    "traffic sign": 19209
+   }
+  },
+  "parking lot": {
+   "n": 6310,
+   "videos": 388,
+   "share_pct": {
+    "pedestrian": 3.0903328050713155,
+    "rider": 0.06339144215530904,
+    "car": 81.64817749603803,
+    "truck": 1.9809825673534074,
+    "bus": 0.6339144215530903,
+    "train": 0.0,
+    "motorcycle": 0.12678288431061807,
+    "bicycle": 0.03169572107765452,
+    "traffic light": 3.1061806656101427,
+    "traffic sign": 9.318541996830428
+   },
+   "count": {
+    "pedestrian": 195,
+    "rider": 4,
+    "car": 5152,
+    "truck": 125,
+    "bus": 40,
+    "train": 0,
+    "motorcycle": 8,
+    "bicycle": 2,
+    "traffic light": 196,
+    "traffic sign": 588
+   }
+  },
+  "undefined": {
+   "n": 3941,
+   "videos": 408,
+   "share_pct": {
+    "pedestrian": 2.7404212128901295,
+    "rider": 0.1268713524486171,
+    "car": 71.55544278102005,
+    "truck": 1.8015732047703628,
+    "bus": 0.8373509261608729,
+    "train": 0.0,
+    "motorcycle": 0.10149708195889368,
+    "bicycle": 0.10149708195889368,
+    "traffic light": 8.931743212382644,
+    "traffic sign": 13.803603146409541
+   },
+   "count": {
+    "pedestrian": 108,
+    "rider": 5,
+    "car": 2820,
+    "truck": 71,
+    "bus": 33,
+    "train": 0,
+    "motorcycle": 4,
+    "bicycle": 4,
+    "traffic light": 352,
+    "traffic sign": 544
+   }
+  },
+  "tunnel": {
+   "n": 1024,
+   "videos": 156,
+   "share_pct": {
+    "pedestrian": 1.5625,
+    "rider": 0.29296875,
+    "car": 79.1015625,
+    "truck": 4.1015625,
+    "bus": 1.953125,
+    "train": 0.0,
+    "motorcycle": 0.1953125,
+    "bicycle": 0.09765625,
+    "traffic light": 4.19921875,
+    "traffic sign": 8.49609375
+   },
+   "count": {
+    "pedestrian": 16,
+    "rider": 3,
+    "car": 810,
+    "truck": 42,
+    "bus": 20,
+    "train": 0,
+    "motorcycle": 2,
+    "bicycle": 1,
+    "traffic light": 43,
+    "traffic sign": 87
+   }
+  },
+  "gas stations": {
+   "n": 364,
+   "videos": 34,
+   "share_pct": {
+    "pedestrian": 7.967032967032967,
+    "rider": 0.0,
+    "car": 66.48351648351648,
+    "truck": 2.7472527472527473,
+    "bus": 0.0,
+    "train": 0.0,
+    "motorcycle": 0.0,
+    "bicycle": 0.27472527472527475,
+    "traffic light": 9.615384615384615,
+    "traffic sign": 12.912087912087912
+   },
+   "count": {
+    "pedestrian": 29,
+    "rider": 0,
+    "car": 242,
+    "truck": 10,
+    "bus": 0,
+    "train": 0,
+    "motorcycle": 0,
+    "bicycle": 1,
+    "traffic light": 35,
+    "traffic sign": 47
+   }
+  }
+ },
+ "by_scene_time": {
+  "city street|daytime": {
+   "n": 536003,
+   "videos": 18400,
+   "share_pct": {
+    "pedestrian": 12.45440790443337,
+    "rider": 0.5850713522125809,
+    "car": 50.007742493978576,
+    "truck": 3.142333158583068,
+    "bus": 1.314918013518581,
+    "train": 0.010820834958013295,
+    "motorcycle": 0.3542890618149525,
+    "bicycle": 0.9623080467833203,
+    "traffic light": 13.741154433837124,
+    "traffic sign": 17.42695469988041
+   },
+   "count": {
+    "pedestrian": 66756,
+    "rider": 3136,
+    "car": 268043,
+    "truck": 16843,
+    "bus": 7048,
+    "train": 58,
+    "motorcycle": 1899,
+    "bicycle": 5158,
+    "traffic light": 73653,
+    "traffic sign": 93409
+   }
+  },
+  "city street|dawn/dusk": {
+   "n": 70239,
+   "videos": 3095,
+   "share_pct": {
+    "pedestrian": 9.330998448155583,
+    "rider": 0.4313842736941016,
+    "car": 53.14711200330301,
+    "truck": 2.351969703441108,
+    "bus": 1.2329332706900724,
+    "train": 0.009965973319665714,
+    "motorcycle": 0.2519967539401187,
+    "bicycle": 0.659177949572175,
+    "traffic light": 15.599595666225316,
+    "traffic sign": 16.98486595765885
+   },
+   "count": {
+    "pedestrian": 6554,
+    "rider": 303,
+    "car": 37330,
+    "truck": 1652,
+    "bus": 866,
+    "train": 7,
+    "motorcycle": 177,
+    "bicycle": 463,
+    "traffic light": 10957,
+    "traffic sign": 11930
+   }
+  },
+  "city street|night": {
+   "n": 373932,
+   "videos": 14233,
+   "share_pct": {
+    "pedestrian": 5.449386519474129,
+    "rider": 0.23212776654578907,
+    "car": 54.1486152562498,
+    "truck": 1.1555576949819752,
+    "bus": 0.5289731822898281,
+    "train": 0.005883422654386359,
+    "motorcycle": 0.1698169720697881,
+    "bicycle": 0.42119957639356886,
+    "traffic light": 20.097771787383802,
+    "traffic sign": 17.790667821956934
+   },
+   "count": {
+    "pedestrian": 20377,
+    "rider": 868,
+    "car": 202479,
+    "truck": 4321,
+    "bus": 1978,
+    "train": 22,
+    "motorcycle": 635,
+    "bicycle": 1575,
+    "traffic light": 75152,
+    "traffic sign": 66525
+   }
+  },
+  "residential|daytime": {
+   "n": 107140,
+   "videos": 5613,
+   "share_pct": {
+    "pedestrian": 3.538361022960612,
+    "rider": 0.28934104909464253,
+    "car": 74.04050774687325,
+    "truck": 1.9077842075788687,
+    "bus": 0.5581482172857943,
+    "train": 0.0037334328915437746,
+    "motorcycle": 0.30427478066081765,
+    "bicycle": 0.4330782154190778,
+    "traffic light": 5.7504200112002986,
+    "traffic sign": 13.174351316035095
+   },
+   "count": {
+    "pedestrian": 3791,
+    "rider": 310,
+    "car": 79327,
+    "truck": 2044,
+    "bus": 598,
+    "train": 4,
+    "motorcycle": 326,
+    "bicycle": 464,
+    "traffic light": 6161,
+    "traffic sign": 14115
+   }
+  },
+  "residential|dawn/dusk": {
+   "n": 11939,
+   "videos": 678,
+   "share_pct": {
+    "pedestrian": 2.9566965407488066,
+    "rider": 0.20102186112739762,
+    "car": 75.19055197252702,
+    "truck": 1.5997989781388726,
+    "bus": 0.5109305636988023,
+    "train": 0.008375910880308233,
+    "motorcycle": 0.25965323728955525,
+    "bicycle": 0.41041963313510343,
+    "traffic light": 6.59184186280258,
+    "traffic sign": 12.270709439651561
+   },
+   "count": {
+    "pedestrian": 353,
+    "rider": 24,
+    "car": 8977,
+    "truck": 191,
+    "bus": 61,
+    "train": 1,
+    "motorcycle": 31,
+    "bicycle": 49,
+    "traffic light": 787,
+    "traffic sign": 1465
+   }
+  },
+  "residential|night": {
+   "n": 30925,
+   "videos": 1903,
+   "share_pct": {
+    "pedestrian": 1.112368633791431,
+    "rider": 0.1196443007275667,
+    "car": 77.42279708973322,
+    "truck": 0.7534357316087308,
+    "bus": 0.22635408245755861,
+    "train": 0.0,
+    "motorcycle": 0.15198059822150364,
+    "bicycle": 0.2231204527081649,
+    "traffic light": 8.287793047696038,
+    "traffic sign": 11.70250606305578
+   },
+   "count": {
+    "pedestrian": 344,
+    "rider": 37,
+    "car": 23943,
+    "truck": 233,
+    "bus": 70,
+    "train": 0,
+    "motorcycle": 47,
+    "bicycle": 69,
+    "traffic light": 2563,
+    "traffic sign": 3619
+   }
+  },
+  "highway|daytime": {
+   "n": 157077,
+   "videos": 8568,
+   "share_pct": {
+    "pedestrian": 1.7360912164097864,
+    "rider": 0.19544554581510978,
+    "car": 64.20990978946631,
+    "truck": 4.04133004832025,
+    "bus": 1.1790395793146036,
+    "train": 0.02610184813817427,
+    "motorcycle": 0.11904989272777046,
+    "bicycle": 0.1833495674096144,
+    "traffic light": 5.040839842879607,
+    "traffic sign": 23.268842669518772
+   },
+   "count": {
+    "pedestrian": 2727,
+    "rider": 307,
+    "car": 100859,
+    "truck": 6348,
+    "bus": 1852,
+    "train": 41,
+    "motorcycle": 187,
+    "bicycle": 288,
+    "traffic light": 7918,
+    "traffic sign": 36550
+   }
+  },
+  "highway|dawn/dusk": {
+   "n": 24762,
+   "videos": 1540,
+   "share_pct": {
+    "pedestrian": 0.9651885954284791,
+    "rider": 0.1130764881673532,
+    "car": 68.20531459494387,
+    "truck": 3.194410790727728,
+    "bus": 0.8763427832969873,
+    "train": 0.0080768920119538,
+    "motorcycle": 0.1130764881673532,
+    "bicycle": 0.0565382440836766,
+    "traffic light": 4.595751554801712,
+    "traffic sign": 21.87222356837089
+   },
+   "count": {
+    "pedestrian": 239,
+    "rider": 28,
+    "car": 16889,
+    "truck": 791,
+    "bus": 217,
+    "train": 2,
+    "motorcycle": 28,
+    "bicycle": 14,
+    "traffic light": 1138,
+    "traffic sign": 5416
+   }
+  },
+  "highway|night": {
+   "n": 98623,
+   "videos": 6617,
+   "share_pct": {
+    "pedestrian": 0.6357543372235686,
+    "rider": 0.08111698082597366,
+    "car": 60.55686807337031,
+    "truck": 1.4661894284294739,
+    "bus": 0.4562830171461018,
+    "train": 0.013181509384220719,
+    "motorcycle": 0.08010301856564898,
+    "bicycle": 0.0760471695243503,
+    "traffic light": 9.863824868438396,
+    "traffic sign": 26.770631597091956
+   },
+   "count": {
+    "pedestrian": 627,
+    "rider": 80,
+    "car": 59723,
+    "truck": 1446,
+    "bus": 450,
+    "train": 13,
+    "motorcycle": 79,
+    "bicycle": 75,
+    "traffic light": 9728,
+    "traffic sign": 26402
+   }
+  }
+ }
+}
