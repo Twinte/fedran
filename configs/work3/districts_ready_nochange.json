@@ -188,6 +188,34 @@
      "mitigation_lr": 0.03,
      "mitigation_epochs": 5
     }
+   },
+   {
+    "name": "p3_trig_D1c_m5",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "triggered",
+     "detector": "D1c",
+     "tau": 0.42,
+     "min_reporters": 5,
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5
+    }
+   },
+   {
+    "name": "p3_trig_D1c_m5_val",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "triggered",
+     "detector": "D1c",
+     "tau": 0.42,
+     "min_reporters": 5,
+     "validate_rounds": 6,
+     "rollback_backoff": true,
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5
+    }
    }
   ],
   "parked_inactive": {
