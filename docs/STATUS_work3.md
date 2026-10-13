@@ -183,3 +183,34 @@ Single place to resume this study. VEDRA's own status stays in `fedran/docs/STAT
   - D2 in monitoring mode is an onset oracle (RSU loss SD 0 with frozen servers; λ 0.001; fired at rounds 360 and 480 on S2; never without change).
   - Flash: β1 0.9, β2 0.99, τ 1e-3 (FedAdam defaults; no public code); η_g grid on validation pools → 0.003. It behaves like `always`: S2 whole-run 65.9 %, no change 72.0 % (frozen 80.4 %).
 - **Protocol** now has 8 policies and 276 test runs (~10 h, 10 parallel). Awaiting author approval to freeze and launch (`helpers/s20_p3_freeze_launch.sh`).
+
+## P3 RESULT (runs 2026-10-12 10:46–23:37; 276/276 ok; `artifacts/work3/p3/p3_analysis.json`; frozen at 7fca52f)
+- **VERDICT: ADAPTS, BUT FALSE ADAPTATION COSTS.**
+
+  | Criterion | Result | Met |
+  |---|---|---|
+  | pays_S2 | +9.97 pp [7.18, 12.76], 12/12 | ✔ |
+  | cheaper_S2 | upload ratio vs D1 0.42 | ✔ |
+  | non_inferior_S2 | D1c − D1 −0.46 [−1.02, +0.09] | ✘ |
+  | safe_nochange | D1c − frozen −1.05 [−1.73, −0.36] | ✘ |
+
+- **Whole-run accuracy (%) / uploads:**
+
+  | Policy | No change | S1 | S2 | S2 uploads |
+  |---|---|---|---|---|
+  | frozen | 72.7 | 60.6 | 53.1 | 0 |
+  | continuous | 73.9 | 58.8 | 57.2 | 52,738 |
+  | always | 71.4 | 65.7 | 67.1 | 52,738 |
+  | Flash | 71.5 | 64.7 | 67.0 | 52,738 |
+  | D1-triggered | 71.6 | 63.3 | 63.5 | 3,873 |
+  | D1c-triggered | 71.7 | 63.3 | 63.1 | 1,610 |
+  | D2-triggered | 72.7 | 63.8 | 63.0 | 1,000 |
+  | oracle | — | 63.6 | 63.4 | 1,010 |
+
+- **Readings:**
+  1. Adaptation pays: D1c-triggered over frozen +2.7 at S1 and +10.0 at S2, 12/12 each.
+  2. D1c timing equals the oracle (−0.3, CI includes 0) and D2 (+0.04 at S2), with vehicle signals only.
+  3. Detection saves communication rather than accuracy: about 3 % of the uploads of Flash / always and 19–42 % of D1's. Continuous strong adaptation stays 4 pp more accurate at S2; D1c gets about 70 % of Flash's gain.
+  4. False adaptation costs about 0.6 pp per episode: D1c 1.7 episodes without change (−1.05); D1 8.8 episodes (−1.14), so the first episodes do most of the damage to a frozen model. The 0.5 FA per region-hour calibration budget (≈1.5 false episodes per run) does not fit a 0.5 pp margin: the FA budget should come from the cost of one adaptation (design lesson; not retuned).
+  5. Without change, gentle continuous training helps (+1.2 vs frozen) while strong continuous training hurts (−1.2 to −1.3).
+- **Next:** descriptive breakdowns by direction and traffic seed, then the write-up.
