@@ -264,3 +264,11 @@ Single place to resume this study. VEDRA's own status stays in `fedran/docs/STAT
   3. District configs: assignments (domains per district) and onset roll-out (e.g. D3 08:00 → D0 08:30), declared before runs.
   4. Readiness on validation pools: calibrate D1 / D1c / D2 / D8 thresholds in monitoring mode for districts and two regions; smoke-test the method.
   5. Protocol P4 (test pools), author approval, freeze, launch.
+
+## Paper draft (started 2026-10-13; author: follow Joahannes da Costa's writing, MARINA paper, IEEE T-ITS 2023)
+- **Where:** `paper/` (main.tex, references.bib copied from the VEDRA article + work 3 entries, IEEEtran.cls, figures/). No LaTeX locally: the author compiles on Overleaf.
+- **Structure** (same as the VEDRA article): Introduction (three key issues: location drift, drift propagation, adaptation cost) → Related Work (three perspectives + Table I) → System Model (P1 problem: max accuracy s.t. uploads ≤ ε·continuous and no-drift safety margin m) → the mechanism → Performance Evaluation → Conclusion.
+- **Mechanism name:** placeholder `\sysname` = CARAVAN (Context-AwaRe drift detection And VAlidated adaptatioN); to confirm with the authors.
+- **Written:** intro, related work, system model, mechanism (Algorithms 1–2, cost), simulation environment, results of Study 1 (P1/P2-bis) and Study 2 (P3).
+- **Waiting for P4:** Study 3 design paragraph, results "Validated adaptation across regions", lessons, limitations, conclusion, abstract, ε value. Placeholders are red `\res{}` / `\todo{}`.
+- **Other TODOs:** Fig. 1 diagram; figure of the two region layouts; relabel "FedAlert ctx"/"on context alarms" in work3_figures.py; bib entries marked VERIFY (Crossref from galactus); FedAlert and VEDRA citation entries; Table I cells marked VERIFY.
