@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "status": "SHIFT pools for VEDRA (draft, not frozen): town group (place) x weather level, daylight; selection by metadata and keyed hash only",
+  "index": "../../artifacts/shift/step0/crop_index.parquet",
+  "bank": "../../artifacts/shift/step0/crop_bank.npy",
+  "output_dir": "../../artifacts/shift/pools",
+  "seed": 20261013,
+  "split_fractions": {"train": 0.6, "val": 0.2, "test": 0.2},
+  "prefix": "s_",
+  "timeofday": ["noon", "morning/afternoon"],
+  "town_groups": {
+    "built": ["02", "03", "05", "10HD"],
+    "open": ["01", "04", "06", "07"]
+  },
+  "weather_levels": {
+    "fair": ["clear", "slight cloudy", "partial cloudy"],
+    "overcast": ["overcast"],
+    "rain": ["small rain", "mid rain"],
+    "hrain": ["heavy rain"],
+    "fog": ["small fog"],
+    "hfog": ["heavy fog"]
+  },
+  "per_track": 3,
+  "min_visibility": 0.2,
+  "max_crops": {"train": 30000, "val": 3000, "test": 3000}
+}
