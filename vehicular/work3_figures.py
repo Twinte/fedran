@@ -36,10 +36,10 @@ W3 = Path("artifacts/work3")
 BACKGROUNDS = ("B0", "B1", "B2a", "B2b")
 BG_LABEL = {"B0": "control", "B1": "day-day", "B2a": "day-night", "B2b": "night-day"}
 DET_LABEL = {"D1_fedalert": "FedAlert (D1)", "D3_magnitude": "Update norm (D3)", "D4_v2v": "V2V fleet (D4)",
-             "D5_v2v_located": "V2V located (D5)", "D1c_fedalert": "FedAlert ctx (D1c)",
+             "D5_v2v_located": "V2V located (D5)", "D1c_fedalert": "CARAVAN (D1c)",
              "D3c_magnitude": "Update norm ctx (D3c)", "D5c_v2v_located": "V2V ctx (D5c)", "D2_rsu_ph": "RSU (D2)"}
 POLICY_LABEL = {"p3_frozen": "never adapt", "p3_continuous": "standard FL", "p3_always": "always retrain",
-                "p3_flash": "Flash", "p3_trig_D1": "on FedAlert alarms", "p3_trig_D1c": "on context alarms",
+                "p3_flash": "Flash", "p3_trig_D1": "on FedAlert alarms", "p3_trig_D1c": "CARAVAN w/o validation",
                 "p3_trig_D2": "on RSU alarms", "p3_oracle": "oracle"}
 POLICY_STYLE = {"p3_frozen": (MUTED, "o"), "p3_continuous": (INK2, "v"), "p3_always": (SERIES[3], "s"),
                 "p3_flash": (SERIES[4], "D"), "p3_trig_D1": (SERIES[1], "^"), "p3_trig_D1c": (SERIES[0], "*"),
@@ -179,7 +179,7 @@ def fig_region(out: Path, rows: dict, burn_in: int) -> None:
                            ha="right", fontsize=6.3)
         ax.set_title(LEVEL_LABEL[ch], fontsize=8, color=INK, loc="left")
         ax.yaxis.grid(True, color=GRID, lw=0.5, zorder=0)
-    axes[0].set_ylabel("Accuracy vs never adapting (pp)")
+    axes[0].set_ylabel("Gain over never adapting (pp)", fontsize=7)
     from matplotlib.patches import Patch
     h = [Patch(facecolor=MUTED, label="city (where the change starts; 60 training vehicles per round)"),
          Patch(facecolor=MUTED, hatch="///", edgecolor="white", label="residential (18 per round)")]
@@ -234,11 +234,79 @@ def tables(out: Path) -> None:
     print("saved tables_w3.md")
 
 
+# ---- Study 3 (P4) ---------------------------------------------------------------------------
+P4_LABEL = {"p4_frozen": "never adapt", "p4_flash": "Flash", "p4_trig_D1": "FedAlert", "p4_trig_D1_val": "FedAlert + validation",
+            "p4_trig_D2": "server validation", "p4_trig_D8": "DDM", "p4_oracle": "oracle",
+            "p4_trig_D1c": "CARAVAN w/o validation", "p4_trig_D1c_val": "CARAVAN"}
+P4_STYLE = {"p4_frozen": (MUTED, "o", True), "p4_flash": (SERIES[4], "D", True), "p4_trig_D1": (SERIES[1], "^", False),
+            "p4_trig_D1_val": (SERIES[1], "^", True), "p4_trig_D2": (SERIES[2], "P", True), "p4_trig_D8": (SERIES[3], "s", True),
+            "p4_oracle": (INK, "X", True), "p4_trig_D1c": (SERIES[0], "*", False), "p4_trig_D1c_val": (SERIES[0], "*", True)}
+
+
+def fig_p4_frontier(out: Path) -> None:
+    """Study 3: accuracy vs uploads per policy (P4 levels, 18 pooled blocks). Hollow = without validation."""
+    lv = json.loads((W3 / "p4/p4_analysis.json").read_text())["levels"]["all"]
+    fig, axes = plt.subplots(1, 3, figsize=(COL_W * 2, 2.7), sharex=True)
+    for ax, ch in zip(axes, LEVELS):
+        for p, (col, mk, filled) in P4_STYLE.items():
+            key = f"{ch}|{p}"
+            if key not in lv:
+                continue
+            ax.scatter(max(lv[key]["uploads"], 30), lv[key]["acc_whole_pp"], marker=mk, s=34 if mk != "*" else 70,
+                       facecolor=col if filled else "white", edgecolor=col if not filled else "white",
+                       linewidth=0.5 if filled else 1.0, zorder=3, label=P4_LABEL[p] if ch == "S2" else None)
+        ax.set_xscale("log")
+        ax.margins(x=0.08, y=0.14)
+        ax.set_title(LEVEL_LABEL[ch].replace("no change", "no real drift"), fontsize=8, color=INK, loc="left")
+        ax.yaxis.grid(True, color=GRID, lw=0.5, zorder=0)
+        ax.set_xlabel("Uploads per run (log scale)")
+    axes[0].set_ylabel("Vehicle accuracy (%)")
+    h, l = axes[2].get_legend_handles_labels()
+    save_with_legend(fig, out, "fig_w3_p4_frontier", h, l, ncol=3, bottom=0.27)
+
+
+def fig_p4_regions(out: Path) -> None:
+    """Study 3: accuracy change vs never adapting per region, ordered by training vehicles per round (descriptive)."""
+    reg = json.loads((W3 / "p4/p4_analysis.json").read_text())["regions"]
+    pols = [("trig_D1c_val", "CARAVAN", SERIES[0]), ("trig_D8", "DDM", SERIES[3]), ("flash", "Flash", SERIES[4])]
+    fig, axes = plt.subplots(1, 2, figsize=(COL_W * 2, 2.6), sharey=False)
+    for ax, ch, title in zip(axes, ("nochange", "S2"), ("(a) no real drift", "(b) S2 (light-sign)")):
+        groups = {}
+        for r in reg[ch]:
+            lay = "road" if r["block"].startswith("road") else "districts"
+            groups.setdefault((lay, r["region"]), []).append(r)
+        keys = sorted(groups, key=lambda k: np.mean([r["trained_per_round"] for r in groups[k]]))
+        x = np.arange(len(keys))
+        for j, (p, lab, col) in enumerate(pols):
+            vals = [np.mean([r[f"{p}_vs_frozen_pp"] for r in groups[k]]) for k in keys]
+            ax.bar(x + (j - 1) * 0.26, vals, 0.26, color=col, label=lab if ch == "S2" else None, zorder=3)
+        names = [("res." if g == "residential" else "city" if g == "city street" else g) for _, g in keys]
+        ax.set_xticks(x, [f"{n}\n{np.mean([r['trained_per_round'] for r in groups[k]]):.0f}" for n, k in zip(names, keys)],
+                      fontsize=6.5)
+        ax.axhline(0, color=INK2, lw=0.6)
+        ax.yaxis.grid(True, color=GRID, lw=0.5, zorder=0)
+        ax.set_title(title, fontsize=8, color=INK, loc="left")
+        ax.set_xlabel("Region and training vehicles per round")
+    axes[0].set_ylabel("Gain (pp)")
+    h, l = axes[1].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=3, fontsize=6.3, bbox_to_anchor=(0.5, 0.0))
+    fig.subplots_adjust(left=0.085, right=0.99, top=0.9, bottom=0.27, wspace=0.18)
+    for ext in ("pdf", "png"):
+        fig.savefig(out / f"fig_w3_p4_regions.{ext}", dpi=300)
+    plt.close(fig)
+    print("saved fig_w3_p4_regions")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--p4-only", action="store_true")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
+    fig_p4_frontier(args.out)
+    fig_p4_regions(args.out)
+    if args.p4_only:
+        return
     fig_inflation(args.out)
     fig_detection(args.out)
     fig_frontier(args.out)
