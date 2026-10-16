@@ -302,15 +302,222 @@ def floors_diag(root: Path, tag: str = "theory", horizons=(30, 60, 120)) -> dict
     return out
 
 
+SHIFT_CONFIGS = ("configs/vehicular/shift_most.json", "configs/vehicular/shift_most_traffic43.json",
+                 "configs/vehicular/shift_most_traffic44.json")
+SHIFT_TIMES = (0, 10, 30, 60, 120, 300, 600)
+
+
+def _shift_run(path: str) -> list[tuple]:
+    """Per evaluated crossing: direction, G0, gaps and incorporation counts at the horizons
+    (NaN when censored or no longer in the destination), and the observed window W."""
+    out = []
+    with open(path) as stream:
+        for line in stream:
+            r = json.loads(line)
+            if r.get("status") != "evaluated":
+                continue
+            s0 = macro(r["source_before"], SHIFT_CLASSES)
+            stay = float(r["visit_exit_time_s"]) - float(r["crossing_time_s"])
+            gaps, ns, window = [s0 - macro(r["destination_arrival"], SHIFT_CLASSES)], [0], min(stay, 600.0)
+            for h in SHIFT_TIMES[1:]:
+                cell = r.get(f"h{h}", {})
+                if cell.get("censored", True):
+                    window = min(window, SHIFT_TIMES[len(gaps) - 1])
+                    gaps.append(np.nan); ns.append(-1)
+                    continue
+                inside = cell["still_in_destination"]
+                gaps.append(s0 - macro(cell["destination_after"], SHIFT_CLASSES) if inside else np.nan)
+                ns.append(int(cell["incorporations"]) if inside else -1)
+            out.append((r["source_region"], gaps, ns, window))
+    return out
+
+
+def shift_timecourse(root: Path, workers: int = 16) -> dict:
+    from multiprocessing import Pool
+    jobs = []
+    for rel in SHIFT_CONFIGS:
+        config = json.loads((root / rel).read_text())
+        out_root = (root / rel).parent / config["output_dir"]
+        for a in config["main"]["assignments"]:
+            for s in (1, 2, 3):
+                p = out_root / "runs" / a["name"] / f"seed{s}" / "full_nominal" / "transitions.jsonl"
+                jobs.append(((a["name"], int(config["traffic"]["seed"]), s), str(p.resolve())))
+    with Pool(workers) as pool:
+        loaded = pool.map(_shift_run, [p for _, p in jobs])
+    rows = [(key[0], *x) for (key, _), runs in zip(jobs, loaded) for x in runs]
+    T = np.array(SHIFT_TIMES, dtype=float)
+    G = np.array([r[2] for r in rows], dtype=float)          # crossings x times
+    N = np.array([r[3] for r in rows], dtype=float)
+    W = np.array([r[4] for r in rows], dtype=float)
+    res = {"crossings": len(rows), "by_time": {},
+           "note_counts": "a download started in the source region can complete in the crossing round and is "
+                          "logged after the crossing; destination incorporations at h are N(h) - N(10 s)"}
+    k10 = SHIFT_TIMES.index(10)
+    ok10 = ~np.isnan(G[:, k10])
+    res["crossing_round"] = {"share_with_incorporation_by_10s": float((N[ok10, k10] >= 1).mean()),
+                             "recovered_share_at_10s": float(1 - G[ok10, k10].sum() / G[ok10, 0].sum())}
+    D = N - N[:, [k10]]                                     # destination incorporations after 10 s
+    # (a, b) recovery split by destination incorporation, and Poisson check of P(D = 0)
+    for k, h in enumerate(SHIFT_TIMES[2:], start=2):
+        ok = ~np.isnan(G[:, k]) & ok10
+        none, inc = ok & (D[:, k] == 0), ok & (D[:, k] >= 1)
+        mean_d = float(D[ok, k].mean())
+        res["by_time"][str(h)] = {
+            "staying": int(ok.sum()), "share_no_destination_incorporation": float(none.sum() / ok.sum()),
+            "poisson_share": float(np.exp(-mean_d)), "mean_destination_incorporations": mean_d,
+            "recovered_share_none": float(1 - G[none, k].sum() / G[none, 0].sum()) if none.sum() >= 30 else None,
+            "recovered_share_incorporated": float(1 - G[inc, k].sum() / G[inc, 0].sum()),
+            "gap_arrival_mean": float(G[ok, 0].mean()), "gap_mean": float(G[ok, k].mean())}
+    # destination incorporation rate while staying, between 10 and 60 s
+    k60 = SHIFT_TIMES.index(60)
+    ok60 = ~np.isnan(G[:, k60]) & ok10
+    rho = float(D[ok60, k60].mean() / 50.0)
+    res["rho_per_s"], res["time_constant_s"] = rho, 1 / rho
+    N = D                                                   # below: destination incorporations
+    # (d) cumulative signed gap over the observed window vs Prop. 3 with alpha = 1
+    def integral(gaps, window):
+        known = ~np.isnan(gaps)
+        t, g = T[known], gaps[known]
+        if window <= 0:
+            return 0.0
+        grid = np.arange(0.0, window, 1.0) + 0.5
+        return float(np.interp(grid, t, g).sum())
+    cells = defaultdict(lambda: {"obs": 0.0, "pred": 0.0, "n": 0, "tobs": 0.0, "tpred": 0.0, "tn": 0})
+    floor = {}
+    T0 = 10.0                                               # destination downloads start after the crossing round
+    for name in {r[0] for r in rows}:
+        for direction in ("city street", "residential"):
+            sel = np.array([r[0] == name and r[1] == direction for r in rows])
+            inc = sel & ok60 & (N[:, k60] >= 1)
+            floor[(name, direction)] = float(G[inc, k60].mean()) if inc.any() else float("nan")
+    for i, r in enumerate(rows):
+        f = floor[(r[0], r[1])]
+        if np.isnan(f) or W[i] <= 0:
+            continue
+        c = cells[(r[0], r[1])]
+        w = W[i]
+        excess0 = G[i, 0] - f
+        transient = excess0 * (min(w, T0) + ((1 - np.exp(-rho * (w - T0))) / rho if w > T0 else 0.0))
+        c["obs"] += integral(G[i], w)
+        c["pred"] += f * w + transient
+        c["n"] += 1
+        if w >= 60:                                         # transient alone, first 60 s, floor removed
+            c["tobs"] += integral(G[i] - f, 60.0)
+            c["tpred"] += excess0 * (T0 + (1 - np.exp(-rho * (60.0 - T0))) / rho)
+            c["tn"] += 1
+    obs = np.array([c["obs"] / c["n"] for c in cells.values()])
+    pred = np.array([c["pred"] / c["n"] for c in cells.values()])
+    tc = [c for c in cells.values() if c["tn"] >= 30]
+    tobs = np.array([c["tobs"] / c["tn"] for c in tc])
+    tpred = np.array([c["tpred"] / c["tn"] for c in tc])
+    res["transient_first_60s"] = {
+        "cells": len(tc), "pearson": float(np.corrcoef(tobs, tpred)[0, 1]),
+        "mean_obs_pp_s": float(tobs.mean()), "mean_pred_pp_s": float(tpred.mean()),
+        "mae_pp_s": float(np.abs(tobs - tpred).mean()), "mean_abs_obs_pp_s": float(np.abs(tobs).mean()),
+        "slope_obs_on_pred": float(np.polyfit(tpred, tobs, 1)[0])}
+    res["cumulative_gap_per_crossing"] = {
+        "cells": len(obs), "pearson": float(np.corrcoef(obs, pred)[0, 1]),
+        "mean_obs_pp_s": float(obs.mean()), "mean_pred_pp_s": float(pred.mean()),
+        "mae_pp_s": float(np.abs(obs - pred).mean()), "mean_abs_obs_pp_s": float(np.abs(obs).mean()),
+        "note": "floor = mean gap at 60 s of incorporated crossings in the same assignment and direction; "
+                "rho = mean incorporations at 60 s / 60 s; alpha = 1"}
+    return res
+
+
+def shift_floors(root: Path) -> dict:
+    """Prop. 3 on SHIFT with the destination server model (runs_theory, validation pools):
+    floors for full incorporation, and alpha fitted on partial vs full on the same crossings."""
+    base = root / "artifacts/vehicular/shift_most/runs_theory"
+    out = {"floor": {}, "alpha": {}}
+    full_rows, part_rows = {}, {}
+    for cfg, store in (("full_nominal", full_rows), ("partial_nominal", part_rows)):
+        for path in sorted(base.glob(f"*/seed1/{cfg}/transitions.jsonl")):
+            for line in path.open():
+                r = json.loads(line)
+                if r.get("status") == "evaluated":
+                    store[(path.parts[-4], r["vehicle"], r["visit_id"])] = r
+    def n10(r):
+        c = r.get("h10", {})
+        return None if c.get("censored", True) or not c["still_in_destination"] else int(c["incorporations"])
+    for h in (30, 60, 120, 300):
+        acc = defaultdict(list)
+        for r in full_rows.values():
+            cell = r.get(f"h{h}", {})
+            srv = r.get("diag_server", {}).get(f"h{h}")
+            if cell.get("censored", True) or not cell["still_in_destination"] or srv is None or n10(r) is None:
+                continue
+            s0 = macro(r["source_before"], SHIFT_CLASSES)
+            row = (s0 - macro(r["destination_arrival"], SHIFT_CLASSES), s0 - macro(cell["destination_after"], SHIFT_CLASSES),
+                   s0 - macro(srv["dst"], SHIFT_CLASSES), s0 - macro(cell["source_after"], SHIFT_CLASSES),
+                   s0 - macro(srv["src"], SHIFT_CLASSES))
+            acc["incorporated" if cell["incorporations"] - n10(r) >= 1 else "none"].append(row)
+        res = {}
+        for group, data in acc.items():
+            d = np.array(data)
+            g0, gt, gi, lt, li = d.T
+            res[group] = {"crossings": len(d), "gap_arrival": float(g0.mean()), "gap_t": float(gt.mean()),
+                          "gap_floor": float(gi.mean()), "gap_mae_to_floor": float(np.abs(gt - gi).mean()),
+                          "gap_t_vs_arrival_pearson": float(np.corrcoef(gt, g0)[0, 1]) if len(d) > 2 else None,
+                          "retention_t": float(lt.mean()), "retention_floor": float(li.mean()),
+                          "retention_mae_to_floor": float(np.abs(lt - li).mean())}
+        out["floor"][str(h)] = res
+    grid = np.linspace(0, 1, 101)
+    for h in (30, 60, 120):
+        data = []
+        for key, p in part_rows.items():
+            f = full_rows.get(key)
+            if f is None or n10(p) is None:
+                continue
+            hp, hf = p.get(f"h{h}", {}), f.get(f"h{h}", {})
+            if hp.get("censored", True) or hf.get("censored", True):
+                continue
+            if not (hp["still_in_destination"] and hf["still_in_destination"]):
+                continue
+            s0p, s0f = macro(p["source_before"], SHIFT_CLASSES), macro(f["source_before"], SHIFT_CLASSES)
+            # start from the 10 s state: later incorporations all come from the destination server
+            data.append((s0p - macro(p["h10"]["destination_after"], SHIFT_CLASSES),
+                         s0p - macro(hp["destination_after"], SHIFT_CLASSES),
+                         s0f - macro(hf["destination_after"], SHIFT_CLASSES),
+                         int(hp["incorporations"]) - n10(p)))
+        d = np.array(data, dtype=float)
+        gp0, gpt, gft, n = d.T
+        sse = lambda idx, a: float(((gpt[idx] - (gft[idx] + (gp0[idx] - gft[idx]) * (1 - a) ** n[idx])) ** 2).sum())
+        allidx = np.arange(len(d))
+        best = float(grid[int(np.argmin([sse(allidx, a) for a in grid]))])
+        rng = np.random.default_rng(0)
+        boot = [float(grid[int(np.argmin([sse(i, a) for a in grid]))])
+                for i in (rng.integers(0, len(d), len(d)) for _ in range(200))]
+        by_n = {}
+        for k in sorted(set(n.astype(int))):
+            m = n == k
+            if m.sum() >= 30 and abs((gp0[m] - gft[m]).sum()) > 0:
+                by_n[str(k)] = {"crossings": int(m.sum()),
+                                "observed_ratio": float((gpt[m] - gft[m]).sum() / (gp0[m] - gft[m]).sum()),
+                                "predicted_ratio": 0.7 ** k}
+        out["alpha"][str(h)] = {"crossings": len(d), "alpha_fitted": best,
+                                "alpha_ci95": [float(np.percentile(boot, 2.5)), float(np.percentile(boot, 97.5))],
+                                "mean_incorporations": float(n.mean()), "by_n": by_n}
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--per-class", type=int, default=1000)
+    parser.add_argument("--shift", choices=("timecourse", "floors"),
+                        help="add a Prop. 3 check on SHIFT to an existing --out file")
     parser.add_argument("--update", action="store_true",
                         help="add the |gap| envelope and the server-model floors to an existing --out file")
     args = parser.parse_args()
     root, device = args.root, "cpu"
+    if args.shift:
+        result = json.loads(args.out.read_text())
+        key = f"SHIFT_P3_{args.shift}"
+        result[key] = shift_timecourse(root) if args.shift == "timecourse" else shift_floors(root)
+        args.out.write_text(json.dumps(result, indent=1))
+        print(json.dumps(result[key], indent=1))
+        return
     if args.update:
         result = json.loads(args.out.read_text())
         result["C1_envelope_campaign_abs"] = envelope_abs(result["campaign"]["cells"])
