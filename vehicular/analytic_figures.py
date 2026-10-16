@@ -85,19 +85,21 @@ def main() -> None:
     a.set_title("(b) Recovery stops at the regional model")
     a.legend(frameon=False, loc="upper left", handletextpad=0.2, borderaxespad=0.1)
 
-    # (c) speed: remaining excess vs incorporations, alpha = 0.3
+    # (c) speed on SHIFT: excess over the run's own regional model, from the 10 s state,
+    #     by destination incorporations (partial incorporation, alpha = 0.3)
     a = ax[2]
-    for h, marker in (("30", "o"), ("60", "s")):
-        by_n = r["C4_recovery"][h]["by_n"]
+    own = r["SHIFT_P3_floors"]["alpha_own_server"]
+    for h, marker in (("30", "o"), ("60", "s"), ("120", "^")):
+        by_n = own[h]["by_n"]
         n = np.array(sorted(int(k) for k in by_n))
-        obs = [by_n[str(k)]["observed_ratio"] for k in n]
+        obs = [by_n[str(k)][1] for k in n]
         a.plot(n, obs, marker=marker, ms=3.5, lw=0.9,
-               label=f"observed, {h} s ($\\hat\\alpha$={r['C4_recovery'][h]['alpha_fitted']:.2f})")
+               label=f"SHIFT, {h} s ($\\hat\\alpha$={own[h]['alpha_fitted']:.2f})")
     n = np.arange(0, 13)
     a.plot(n, 0.7 ** n, c="0.3", ls="--", lw=0.9, label="$(1-\\alpha)^N$, $\\alpha$=0.3")
     a.axhline(0, c="0.8", lw=0.6)
-    a.set_xlabel("Completed incorporations $N$")
-    a.set_ylabel("Excess over full incorporation")
+    a.set_xlabel("Destination incorporations $N$")
+    a.set_ylabel("Excess over regional model")
     a.set_title("(c) Partial incorporation, $\\alpha$ = 0.3")
     a.set_xlim(-0.3, 8.3)
     a.legend(frameon=False, loc="upper right")
