@@ -331,3 +331,14 @@ Thesis (qualificação already defended): FedAlert (RQ1, ISCC 2026) · ALFadapt 
   - P2: warm direction difference mean 7.7, max 20.7 pp → ≥ 3.8 pp.
   - C3 (server floors, still in destination, 60 s): ≥1 incorporation (13,059): gap 0.62 vs floor 0.60, retention 0.79 vs 0.77, MAE 0.44 / 0.39 pp; none (198): gap stays at arrival (r 0.998). Campaign 30 s: 0.3 % vs 56 % recovered. Warm models as floor proxies FAIL (forgetting 9.5 predicted vs 0.6 observed) → corrected regional models are generalists.
   - C4 (partial α 0.3 vs full, mitigation corrected, traffic 42): fitted α 0.27 [0.26, 0.27] @30 s, 0.25 @60 s, 0.18 @120 s (floors diverge between configs).
+- **INTERIM LOOK (author request, 2026-10-15 09:30, 640/972 runs; 213 complete blocks, 5–6 of 9 per assignment; nothing changed; frozen verdict remains the final one):** primary FE 5.66 pp [4.42, 6.91], p < 1e-4 (supported); local 5.85; BDD-comparable OLS 3.71 [0.48, 6.94]; graded below 0.20 (21 assignments) 1.92 pp [0.27, 3.56], Spearman 0.48; LODO R² all ≤ 0.22 (MMD −0.62); collaboration +3.0 pp @60 s, 36/36. Strong asymmetry by which region is foggy: (city fair, res hfog) 8.5 pp vs (city hfog, res fair) 0.05. Output `artifacts/vehicular/shift_interim_640.json`.
+
+### 8.3 SHIFT campaign RESULT (2026-10-16 01:06; `artifacts/vehicular/shift_analysis.json`; 972/972 ok, analysis ran once)
+- **Primary (FE model): SUPPORTED, 5.81 pp over the MMD span [4.79, 6.82], p = 1.7e-11** (β = 14.2 pp per MMD unit; BDD corrected 17.9). Local vehicles 6.15 [5.29, 7.00].
+- BDD-comparable OLS (MMD + difficulty) 3.65 [0.50, 6.80], p .024; Spearman 0.33 (p .048); local OLS 4.16.
+- **Graded below 0.20 (21 assignments): borderline** — MMD + difficulty 1.67 [−0.02, 3.36], p .053; MMD only 1.84 [0.17, 3.50], p .032; Spearman 0.33 (p .14). (Interim at 640 runs had p .025.)
+- **Out of sample (LODO): no training-free predictor works** — R² MMD −0.57, MMD reverse 0.20, pooled RGB 0.24, label TV −0.03, transfer −0.12, difficulty −0.12.
+- FE with other predictors: transfer 5.18 pp (p < .001), pooled RGB 4.09 (p < .001), label TV n.s.
+- Retention loss and adaptation also grow with MMD (60 s: 2.41 / 2.61 pp over span). Cumulative deficit (≤ 600 s) 10.7 pp over span [6.9, 14.6]; first entries 12.4.
+- Collaboration: +3.0 pp at 60 s [2.4, 3.6], 35/36 assignments; +2.4 before, +2.6 on arrival (56.4 vs 53.4 %). Transfers 94 % complete.
+- Asymmetry by which region is foggy persists: (city fair, res hfog) 7.97 vs (city hfog, res fair) 0.14 pp; city-street region holds 77 % of driving time.
