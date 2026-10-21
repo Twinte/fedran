@@ -50,6 +50,7 @@ MITIGATION = 15                       # FedAlert recovery_duration
 EVAL_EVERY, EVAL_SET, EVAL_CHUNK = 6, 512, 16
 CONVERTED_SHARE = 0.10
 A1_MIN_ROWS = 20                      # work 4 A1: vehicle-rounds needed for a population error rate
+HALF = 7                              # work 4 A1 "trend" rule: rounds at each end of a chunk
 
 
 class OnlineFedAlert:
@@ -347,6 +348,10 @@ class Policy:
         ext, re_ = self.spec.get("extend") or {}, self.spec.get("readapt") or {}
         self.ext_delta = None if not ext else float(ext["delta"])
         self.ext_max = int(ext.get("max_rounds", MITIGATION)) if ext else MITIGATION
+        # rule "chunk" (readiness round 1): chunk vs previous chunk, the first against the rounds before the start;
+        # rule "trend" (round 2): the error rate of the chunk's last HALF rounds vs its first HALF rounds
+        self.ext_rule = ext.get("rule", "chunk") if ext else "chunk"
+        self.chunk_rounds: dict[str, list] = {g: [] for g in self.regions}
         self.rise = None if not re_ else float(re_["rise"])
         self.a1 = self.ext_delta is not None or self.rise is not None or self.fixed_rounds != MITIGATION
         self.err_hist = {g: deque(maxlen=MITIGATION) for g in self.regions}     # per round [errors, n]
@@ -443,6 +448,7 @@ class Policy:
     def _a1_start(self, r: int, g: str) -> None:
         self.mit_start[g] = r + 1
         self.chunk[g] = [0.0, 0]
+        self.chunk_rounds[g] = []
         hist = self.err_hist[g]
         self.prev_rate[g] = self._rate([sum(x[0] for x in hist), sum(x[1] for x in hist)])
         self.after_keep[g] = None
@@ -462,15 +468,22 @@ class Policy:
                 c = self.chunk[g]
                 c[0] += acc[g][0]
                 c[1] += acc[g][1]
+                self.chunk_rounds[g].append(acc[g])
                 if r == self.until[g] and (r - s + 1) % MITIGATION == 0:
-                    rate, ref = self._rate(c), self.prev_rate[g]
+                    if self.ext_rule == "trend":          # still falling within this chunk: first vs last HALF rounds
+                        cr = self.chunk_rounds[g]
+                        ref = self._rate([sum(x[0] for x in cr[:HALF]), sum(x[1] for x in cr[:HALF])])
+                        rate = self._rate([sum(x[0] for x in cr[-HALF:]), sum(x[1] for x in cr[-HALF:])])
+                    else:                                  # "chunk": this chunk against the previous one
+                        rate, ref = self._rate(c), self.prev_rate[g]
                     extend = (rate is not None and ref is not None and ref - rate >= self.ext_delta
                               and r - s + 1 + MITIGATION <= self.ext_max)
                     self.chunk_log[g].append({"round": r, "ref": ref, "rate": rate, "extend": extend})
                     if extend:
                         self.until[g] += MITIGATION
                         self._hold_detector(r, g)
-                    self.prev_rate[g], self.chunk[g] = rate, [0.0, 0]
+                    self.prev_rate[g], self.chunk[g] = self._rate(c), [0.0, 0]
+                    self.chunk_rounds[g] = []
             k = self.after_keep[g]
             if self.rise is None or k is None or g in starts:
                 continue

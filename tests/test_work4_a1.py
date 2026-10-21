@@ -78,3 +78,18 @@ def test_readapt_not_on_rollback():
             assert not p.decide(r, "D0")
         p.end_of_round(r, rows(0.5 if r <= 400 else (0.2 if r < 437 else 0.4)), {}, {})
     assert p.readapts["D0"] == []
+
+
+def test_trend_rule_alarm_at_onset():
+    """Alarm at the onset: the error before the start is low (nothing converted yet), so the chunk rule never
+    extends; the trend rule extends while the error falls within the chunk."""
+    def rate(r):
+        if r <= 400:
+            return 0.1
+        if r <= 415:
+            return 0.4 if r <= 407 else 0.3
+        return 0.25
+    for rule, until in (("chunk", 415), ("trend", 430)):
+        p = make({"extend": {"delta": 0.01, "max_rounds": 120, "rule": rule}})
+        run(p, rate)
+        assert p.until["D0"] == until, rule
