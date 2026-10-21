@@ -1,0 +1,260 @@
+{
+ "schema_version": 1,
+ "kind": "main_most",
+ "status": "work 4 A1 READINESS (exploratory, validation pools): districts, traffic 42, S2",
+ "scenario_url": "https://github.com/lcodeca/MoSTScenario.git",
+ "scenario_commit": "b29b2f65f1096a9c69a601ec62a724815cb4a43f",
+ "scenario_dir": "../../.vendor/MoSTScenario/scenario",
+ "sumo_target": "../../.vendor/sumo-1.14.0",
+ "sumo_version": "1.14.0",
+ "traffic": {
+  "begin_s": 14400,
+  "end_s": 50400,
+  "seed": 42,
+  "fcd_period_s": 1.0
+ },
+ "output_dir": "../../artifacts/work4/a1/districts_ready_S2",
+ "main": {
+  "window": {
+   "start_s": 25200,
+   "end_s": 32400,
+   "note": "07:00-09:00 morning peak; traffic warmup from 04:00 preserved"
+  },
+  "client_vehicle_types": [
+   "passenger1",
+   "passenger2a",
+   "passenger2b",
+   "passenger3",
+   "passenger4",
+   "taxi",
+   "uber"
+  ],
+  "cohort": {
+   "min_presence_s": 300,
+   "max_vehicles": 1000,
+   "seed": 20261002
+  },
+  "radio": {
+   "channel_seed": 20261002,
+   "params": {
+    "rate_model": "mcs",
+    "mac_overhead_s": 0.0003
+   },
+   "deployments": {
+    "nominal": 300,
+    "sparse": 600
+   },
+   "rsu_capacity_bps": 11000000
+  },
+  "data": {
+   "pool_dir": "../../artifacts/vehicular/main_most/bdd/pools",
+   "slot_s": 2.0,
+   "samples_per_slot": 2
+  },
+  "warmup": {
+   "steps": 3000,
+   "batch_size": 64,
+   "learning_rate": 0.03,
+   "sampler": "sqrt",
+   "init": "shared"
+  },
+  "learning": {
+   "loss": "logit_adjusted",
+   "round_s": 10.0,
+   "compute_latency_s": 1.0,
+   "max_current_examples_per_round": 8,
+   "batch_size": 8,
+   "learning_rate": 0.001,
+   "replay_capacity": 200,
+   "replay_examples_per_round": 2
+  },
+  "horizons_s": [
+   30,
+   60,
+   120
+  ],
+  "assignments": [
+   {
+    "name": "dA",
+    "regions": {
+     "D0": "city_night",
+     "D1": "res_day",
+     "D2": "res_night",
+     "D3": "city_day"
+    }
+   },
+   {
+    "name": "dB",
+    "regions": {
+     "D0": "res_day",
+     "D1": "city_night",
+     "D2": "city_day",
+     "D3": "res_night"
+    }
+   }
+  ],
+  "configurations": [
+   {
+    "name": "a1_caravan",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "triggered",
+     "detector": "D1c",
+     "tau": 0.42,
+     "min_reporters": 5,
+     "validate_rounds": 6,
+     "rollback_backoff": true,
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5
+    }
+   },
+   {
+    "name": "a1_fixed60",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "triggered",
+     "detector": "D1c",
+     "tau": 0.42,
+     "min_reporters": 5,
+     "validate_rounds": 6,
+     "rollback_backoff": true,
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5,
+     "fixed_rounds": 60
+    }
+   },
+   {
+    "name": "a1_settle",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "triggered",
+     "detector": "D1c",
+     "tau": 0.42,
+     "min_reporters": 5,
+     "validate_rounds": 6,
+     "rollback_backoff": true,
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5,
+     "extend": {
+      "delta": 0.01,
+      "max_rounds": 120
+     }
+    }
+   },
+   {
+    "name": "a1_settle_strict",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "triggered",
+     "detector": "D1c",
+     "tau": 0.42,
+     "min_reporters": 5,
+     "validate_rounds": 6,
+     "rollback_backoff": true,
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5,
+     "extend": {
+      "delta": 0.02,
+      "max_rounds": 120
+     }
+    }
+   },
+   {
+    "name": "a1_settle_long",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "triggered",
+     "detector": "D1c",
+     "tau": 0.42,
+     "min_reporters": 5,
+     "validate_rounds": 6,
+     "rollback_backoff": true,
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5,
+     "extend": {
+      "delta": 0.005,
+      "max_rounds": 240
+     }
+    }
+   },
+   {
+    "name": "a1_settle_readapt",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "triggered",
+     "detector": "D1c",
+     "tau": 0.42,
+     "min_reporters": 5,
+     "validate_rounds": 6,
+     "rollback_backoff": true,
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5,
+     "extend": {
+      "delta": 0.01,
+      "max_rounds": 120
+     },
+     "readapt": {
+      "rise": 0.03
+     }
+    }
+   },
+   {
+    "name": "a1_flash",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "flash",
+     "eta_g": 0.003,
+     "beta1": 0.9,
+     "beta2": 0.99,
+     "tau": 0.001,
+     "gamma": 0.04,
+     "mitigation_lr": 0.03,
+     "mitigation_epochs": 5
+    }
+   },
+   {
+    "name": "a1_frozen",
+    "alpha": 1.0,
+    "links": "nominal",
+    "policy": {
+     "mode": "frozen"
+    }
+   }
+  ],
+  "parked_inactive": {
+   "min_stop_s": 60,
+   "speed_mps": 0.1,
+   "intervals": "../../artifacts/work3_live/parking/parked_intervals_traffic42.json"
+  },
+  "regions": [
+   "D0",
+   "D1",
+   "D2",
+   "D3"
+  ],
+  "detection": {
+   "contacts": "../../artifacts/work3_live/v2v/contacts_v2v_traffic42_moving.parquet",
+   "rsu_set_size": 512,
+   "sketch_dim": 256
+  },
+  "concept_change": {
+   "map": {
+    "8": 9,
+    "9": 8
+   },
+   "onset_s": {
+    "D3": 28800,
+    "D2": 29400,
+    "D1": 30000,
+    "D0": 30600
+   }
+  }
+ }
+}

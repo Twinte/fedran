@@ -32,7 +32,7 @@ current rule.
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import defaultdict, deque
 
 import numpy as np
 import torch
@@ -49,6 +49,7 @@ CLASSES = [0, 2, 3, 8, 9]
 MITIGATION = 15                       # FedAlert recovery_duration
 EVAL_EVERY, EVAL_SET, EVAL_CHUNK = 6, 512, 16
 CONVERTED_SHARE = 0.10
+A1_MIN_ROWS = 20                      # work 4 A1: vehicle-rounds needed for a population error rate
 
 
 class OnlineFedAlert:
@@ -132,6 +133,15 @@ class OnlineFedAlert:
                     for k in keys:
                         self.state[k].update({"base": None, "buf": [], "need": RECAL, "cpos": 0.0, "cneg": 0.0})
         return fired
+
+    def external_start(self, r: int, g: str, hold_until: int) -> None:
+        """Work 4 A1: a mitigation of region g started by the policy (re-adaptation), not by an alarm here:
+        the region's detector holds and re-baselines as after its own alarm (context baselines only)."""
+        self.quiet[g] = max(self.quiet[g], r + QUIET)
+        self.hold[g] = max(self.hold[g], hold_until)
+        if self.context:
+            for k in [k for k in self.state if k[1] == g]:
+                self.state[k].update({"base": None, "buf": [], "need": RECAL, "cpos": 0.0, "cneg": 0.0})
 
 
 class OnlinePageHinkley:
@@ -324,6 +334,29 @@ class Policy:
         # stops re-alarming on the same cause
         self.backoff_on = bool(self.spec.get("rollback_backoff", False))
         self.backoff = {g: 0 for g in self.regions}
+        # Work 4 A1, adaptation after the alarm (docs/protocols/work4_a1.md). "fixed_rounds": length of every
+        # mitigation (default MITIGATION; a longer fixed value is the ablation). "extend" ("adapt until
+        # settled"): at the end of each chunk of MITIGATION rounds the mitigation is extended by one more chunk
+        # while the region's population error rate (the published model's errors on the region's trained
+        # vehicles' batches, already reported as pub_errors) fell by at least `delta` against the previous
+        # chunk (the first chunk against the MITIGATION rounds before the start), up to `max_rounds`.
+        # "readapt": after a kept adaptation, the error rate of the first MITIGATION rounds is the reference;
+        # a later MITIGATION-round error rate at least `rise` above it starts a new mitigation.
+        # Without these keys nothing below runs and earlier configurations are unchanged.
+        self.fixed_rounds = int(self.spec.get("fixed_rounds", MITIGATION))
+        ext, re_ = self.spec.get("extend") or {}, self.spec.get("readapt") or {}
+        self.ext_delta = None if not ext else float(ext["delta"])
+        self.ext_max = int(ext.get("max_rounds", MITIGATION)) if ext else MITIGATION
+        self.rise = None if not re_ else float(re_["rise"])
+        self.a1 = self.ext_delta is not None or self.rise is not None or self.fixed_rounds != MITIGATION
+        self.err_hist = {g: deque(maxlen=MITIGATION) for g in self.regions}     # per round [errors, n]
+        self.chunk = {g: [0.0, 0] for g in self.regions}
+        self.prev_rate: dict[str, float | None] = {g: None for g in self.regions}
+        self.mit_start: dict[str, int | None] = {g: None for g in self.regions}
+        self.after_keep: dict[str, dict | None] = {g: None for g in self.regions}
+        self.chunk_log: dict[str, list] = {g: [] for g in self.regions}
+        self.readapts: dict[str, list[int]] = {g: [] for g in self.regions}
+        self._external: set[str] = set()
 
     def validating(self, r: int, region: str) -> bool:
         u = self.until[region]
@@ -345,6 +378,8 @@ class Policy:
         self.decisions[region].append({"round": r, "keep": keep, "n": n,
                                        "old_loss": old / n if n else None, "new_loss": new / n if n else None})
         self.val[region] = [0.0, 0.0, 0]
+        if self.rise is not None:
+            self.after_keep[region] = {"round": r, "ref": [0.0, 0], "rate": None} if keep else None
         if self.backoff_on and self.detector is not None:
             self.backoff[region] = 0 if keep else self.backoff[region] + 1
             if not keep:
@@ -382,13 +417,86 @@ class Policy:
                 if r + 1 >= self.onset_round[g] or (r >= BURN_IN and n >= 5 and conv / n >= CONVERTED_SHARE):
                     starts.append(g)
                     self.oracle_done[g] = True
+        if self.a1:
+            starts = self._a1_round(r, rows, starts)
         self.new_starts = list(starts)
         for g in starts:
             self.episodes[g].append(r + 1)
-            self.until[g] = r + MITIGATION
+            self.until[g] = r + self.fixed_rounds
+            if self.a1:
+                self._a1_start(r, g)
+
+    # ---- work 4 A1 -------------------------------------------------------------------------------------------
+    @staticmethod
+    def _rate(acc) -> float | None:
+        return acc[0] / acc[1] if acc[1] >= A1_MIN_ROWS else None
+
+    def _hold_detector(self, r: int, g: str, external: bool = False) -> None:
+        if self.detector is None:
+            return
+        hold_until = self.until[g] + self.validate
+        if external and hasattr(self.detector, "external_start"):
+            self.detector.external_start(r, g, hold_until)
+        elif hasattr(self.detector, "hold"):
+            self.detector.hold[g] = max(self.detector.hold[g], hold_until)
+
+    def _a1_start(self, r: int, g: str) -> None:
+        self.mit_start[g] = r + 1
+        self.chunk[g] = [0.0, 0]
+        hist = self.err_hist[g]
+        self.prev_rate[g] = self._rate([sum(x[0] for x in hist), sum(x[1] for x in hist)])
+        self.after_keep[g] = None
+        self._hold_detector(r, g, external=g in self._external)
+
+    def _a1_round(self, r: int, rows: list[dict], starts: list[str]) -> list[str]:
+        acc = {g: [0.0, 0] for g in self.regions}
+        for x in rows:
+            if x["region"] in acc:
+                acc[x["region"]][0] += float(x["errors"])
+                acc[x["region"]][1] += int(x["n"])
+        self._external = set()
+        for g in self.regions:
+            self.err_hist[g].append(acc[g])
+            s = self.mit_start[g]
+            if self.ext_delta is not None and s is not None and s <= r <= self.until[g]:
+                c = self.chunk[g]
+                c[0] += acc[g][0]
+                c[1] += acc[g][1]
+                if r == self.until[g] and (r - s + 1) % MITIGATION == 0:
+                    rate, ref = self._rate(c), self.prev_rate[g]
+                    extend = (rate is not None and ref is not None and ref - rate >= self.ext_delta
+                              and r - s + 1 + MITIGATION <= self.ext_max)
+                    self.chunk_log[g].append({"round": r, "ref": ref, "rate": rate, "extend": extend})
+                    if extend:
+                        self.until[g] += MITIGATION
+                        self._hold_detector(r, g)
+                    self.prev_rate[g], self.chunk[g] = rate, [0.0, 0]
+            k = self.after_keep[g]
+            if self.rise is None or k is None or g in starts:
+                continue
+            if r - k["round"] <= MITIGATION:              # reference: the MITIGATION rounds after the decision
+                if r > k["round"]:
+                    k["ref"][0] += acc[g][0]
+                    k["ref"][1] += acc[g][1]
+                if r - k["round"] == MITIGATION:
+                    k["rate"] = self._rate(k["ref"])
+                    if k["rate"] is None:
+                        self.after_keep[g] = None
+                continue
+            hist = self.err_hist[g]
+            now = self._rate([sum(x[0] for x in hist), sum(x[1] for x in hist)])
+            quiet = self.detector is not None and (r <= self.detector.quiet[g] or r <= getattr(self.detector, "hold", {}).get(g, -1))
+            if (now is not None and now - k["rate"] >= self.rise and not quiet and self.until[g] < r
+                    and not self.validating(r, g) and not self.validating(r + 1, g)):
+                starts = starts + [g]
+                self._external.add(g)
+                self.readapts[g].append(r + 1)
+        return starts
 
     def summary(self) -> dict:
         out = {"mode": self.mode, "spec": self.spec, "episodes": self.episodes, "mitigation_rounds": MITIGATION}
+        if self.a1:
+            out["a1"] = {"fixed_rounds": self.fixed_rounds, "chunks": self.chunk_log, "readapts": self.readapts}
         if self.validate:
             out["validation"] = self.decisions
         if self.detector is not None:
