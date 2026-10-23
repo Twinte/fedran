@@ -1,0 +1,197 @@
+{
+ "schema_version": 1,
+ "kind": "main_scenario",
+ "status": "LuST (Luxembourg) second scenario: main_most_corrected setup (shared init, parked off) with LuST mobility; inputs and readiness report only, no campaign frozen",
+ "scenario_url": "https://github.com/lcodeca/LuSTScenario.git",
+ "scenario_commit": "5edb7ecb9ad196c39172b6eb95d19ed789f4b1a6",
+ "scenario_dir": "../../.vendor/LuSTScenario/scenario",
+ "sumo_target": "../../.vendor/sumo-1.14.0",
+ "sumo_version": "1.14.0",
+ "traffic": {
+  "begin_s": 14400,
+  "end_s": 32400,
+  "seed": 42,
+  "fcd_period_s": 1.0,
+  "sumo_extra_args": [
+   "--additional-files",
+   "vtypes.add.xml,busstops.add.xml"
+  ]
+ },
+ "output_dir": "../../artifacts/vehicular/main_lust_corrected",
+ "main": {
+  "window": {
+   "start_s": 25200,
+   "end_s": 32400,
+   "note": "07:00-09:00 morning peak, as MoST; traffic from 04:00"
+  },
+  "client_vehicle_types": [
+   "passenger1",
+   "passenger2a",
+   "passenger2b",
+   "passenger3",
+   "passenger4",
+   "passenger5"
+  ],
+  "cohort": {
+   "min_presence_s": 300,
+   "max_vehicles": 1000,
+   "seed": 20261002
+  },
+  "radio": {
+   "channel_seed": 20261002,
+   "params": {
+    "rate_model": "mcs",
+    "mac_overhead_s": 0.0003
+   },
+   "deployments": {
+    "nominal": 300,
+    "sparse": 600
+   },
+   "rsu_capacity_bps": 11000000
+  },
+  "data": {
+   "pool_dir": "../../artifacts/vehicular/main_most/bdd/pools",
+   "slot_s": 2.0,
+   "samples_per_slot": 2
+  },
+  "warmup": {
+   "steps": 3000,
+   "batch_size": 64,
+   "learning_rate": 0.03,
+   "sampler": "sqrt",
+   "init": "shared"
+  },
+  "learning": {
+   "loss": "logit_adjusted",
+   "round_s": 10.0,
+   "compute_latency_s": 1.0,
+   "max_current_examples_per_round": 8,
+   "batch_size": 8,
+   "learning_rate": 0.001,
+   "replay_capacity": 200,
+   "replay_examples_per_round": 2
+  },
+  "horizons_s": [
+   30,
+   60,
+   120
+  ],
+  "assignments": [
+   {
+    "name": "cDay_rDay",
+    "regions": {
+     "city street": "city_day",
+     "residential": "res_day"
+    }
+   },
+   {
+    "name": "cDay_rDusk",
+    "regions": {
+     "city street": "city_day",
+     "residential": "res_dusk"
+    }
+   },
+   {
+    "name": "cDay_rNight",
+    "regions": {
+     "city street": "city_day",
+     "residential": "res_night"
+    }
+   },
+   {
+    "name": "cDusk_rDay",
+    "regions": {
+     "city street": "city_dusk",
+     "residential": "res_day"
+    }
+   },
+   {
+    "name": "cDusk_rDusk",
+    "regions": {
+     "city street": "city_dusk",
+     "residential": "res_dusk"
+    }
+   },
+   {
+    "name": "cDusk_rNight",
+    "regions": {
+     "city street": "city_dusk",
+     "residential": "res_night"
+    }
+   },
+   {
+    "name": "cNight_rDay",
+    "regions": {
+     "city street": "city_night",
+     "residential": "res_day"
+    }
+   },
+   {
+    "name": "cNight_rDusk",
+    "regions": {
+     "city street": "city_night",
+     "residential": "res_dusk"
+    }
+   },
+   {
+    "name": "cNight_rNight",
+    "regions": {
+     "city street": "city_night",
+     "residential": "res_night"
+    }
+   }
+  ],
+  "configurations": [
+   {
+    "name": "local",
+    "alpha": 0.0,
+    "links": "ideal"
+   },
+   {
+    "name": "full_ideal",
+    "alpha": 1.0,
+    "links": "ideal"
+   },
+   {
+    "name": "full_nominal",
+    "alpha": 1.0,
+    "links": "nominal"
+   },
+   {
+    "name": "full_sparse",
+    "alpha": 1.0,
+    "links": "sparse"
+   },
+   {
+    "name": "partial_nominal",
+    "alpha": 0.3,
+    "links": "nominal"
+   },
+   {
+    "name": "partial_replay_nominal",
+    "alpha": 0.3,
+    "links": "nominal",
+    "replay": true
+   },
+   {
+    "name": "unchanged_local",
+    "alpha": 0.0,
+    "links": "ideal",
+    "unchanged_distribution": true
+   },
+   {
+    "name": "unchanged_full_nominal",
+    "alpha": 1.0,
+    "links": "nominal",
+    "unchanged_distribution": true
+   }
+  ],
+  "parked_inactive": {
+   "min_stop_s": 60,
+   "speed_mps": 0.1,
+   "intervals": "../../artifacts/vehicular/main_lust_corrected/parked_intervals_60s.json"
+  }
+ },
+ "sumocfg": "dua.actuated.sumocfg",
+ "network": "lust.net.xml"
+}

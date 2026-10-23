@@ -27,7 +27,8 @@ HIGHWAY, CITY, RESIDENTIAL = "highway", "city street", "residential"
 
 def road_class(edge_type: str) -> str | None:
     kind = edge_type.removeprefix("highway.")
-    base = kind.split("_")[0]          # drop _tunnel / _bridge / _link suffixes
+    # drop _tunnel / _bridge / _link (MoST) and .bridge / .tunnel (LuST) suffixes
+    base = kind.split(".")[0].split("_")[0]
     if not edge_type.startswith("highway."):
         return None
     if base in ("motorway", "trunk"):

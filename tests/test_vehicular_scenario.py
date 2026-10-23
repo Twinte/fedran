@@ -57,6 +57,13 @@ def test_rsu_file_formats(tmp_path: Path):
         load_rsu_file(b, crs="lonlat")                   # needs the network's projection
 
 
+def test_road_class_accepts_dotted_suffixes():
+    from vehicular.zones import road_class
+    assert road_class("highway.primary.bridge") == CITY                 # LuST style
+    assert road_class("highway.primary.tunnel") == CITY
+    assert road_class("highway.motorway_link") == HIGHWAY               # MoST style unchanged
+
+
 def test_region_rule_default_is_road_class():
     classes = {"e": CITY}
     shapes = [(CITY, [(0.0, 0.0), (100.0, 0.0)])]
@@ -64,6 +71,27 @@ def test_region_rule_default_is_road_class():
     assert isinstance(region_assigner({"rule": "grid", "cell_m": 200}, classes, shapes), GridAssigner)
     with pytest.raises(ValueError):
         region_assigner({"rule": "voronoi"}, classes, shapes)
+
+
+def test_lust_comparison_pairs_assignments_and_fog_contrast():
+    from vehicular.lust_analysis import compare
+    meta = {"cFair_rFog": {"city_level": "fair", "residential_level": "fog"},
+            "cFog_rFair": {"city_level": "fog", "residential_level": "fair"},
+            "cFair_rFair": {"city_level": "fair", "residential_level": "fair"}}
+
+    def analysis(values):
+        dest = {"mean_diff": 3.0}
+        return {"primary": {"decision": "supported", "pp_over_span": 5.0, "ci95_pp_over_span": [4, 6], "p": 0.01,
+                            "assignment_values_pp": values},
+                "secondary": {"collaboration_benefit_absolute": {"dest_60": dest}}}
+    ref = analysis({"cFair_rFog": 6.0, "cFog_rFair": 1.0, "cFair_rFair": 0.5})
+    new = analysis({"cFair_rFog": 8.0, "cFog_rFair": 1.0, "cFair_rFair": 1.5})
+    out = compare(ref, new, meta)
+    assert out["assignment_values"]["n"] == 3
+    assert abs(out["assignment_values"]["mean_difference_pp"] - 1.0) < 1e-12
+    assert out["fog_asymmetry"]["most"]["contrast_pp"] == 5.0
+    assert out["fog_asymmetry"]["lust"]["contrast_pp"] == 7.0
+    assert out["verdict"]["lust"]["decision"] == "supported"
 
 
 def visit(vehicle, region, t0, t1, prev=None, ret=False):
