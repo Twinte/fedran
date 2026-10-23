@@ -1,0 +1,384 @@
+{
+ "schema_version": 1,
+ "kind": "main_most",
+ "status": "VEDRA on SHIFT (frozen 2026-10-14, docs/protocols/shift_freeze.md): main_most_corrected (parked off, shared init) with SHIFT pools artifacts/shift/pools; 36 assignments built-up x open towns, weather levels",
+ "scenario_url": "https://github.com/lcodeca/MoSTScenario.git",
+ "scenario_commit": "b29b2f65f1096a9c69a601ec62a724815cb4a43f",
+ "scenario_dir": "../../.vendor/MoSTScenario/scenario",
+ "sumo_target": "../../.vendor/sumo-1.14.0",
+ "sumo_version": "1.14.0",
+ "traffic": {
+  "begin_s": 14400,
+  "end_s": 50400,
+  "seed": 42,
+  "fcd_period_s": 1.0
+ },
+ "output_dir": "../../artifacts/vehicular/shift_most",
+ "main": {
+  "window": {
+   "start_s": 25200,
+   "end_s": 32400,
+   "note": "07:00-09:00 morning peak; traffic warmup from 04:00 preserved"
+  },
+  "client_vehicle_types": [
+   "passenger1",
+   "passenger2a",
+   "passenger2b",
+   "passenger3",
+   "passenger4",
+   "taxi",
+   "uber"
+  ],
+  "cohort": {
+   "min_presence_s": 300,
+   "max_vehicles": 1000,
+   "seed": 20261002
+  },
+  "radio": {
+   "channel_seed": 20261002,
+   "params": {
+    "rate_model": "mcs",
+    "mac_overhead_s": 0.0003
+   },
+   "deployments": {
+    "nominal": 300,
+    "sparse": 600
+   },
+   "rsu_capacity_bps": 11000000
+  },
+  "data": {
+   "pool_dir": "../../artifacts/shift/pools",
+   "slot_s": 2.0,
+   "samples_per_slot": 2
+  },
+  "warmup": {
+   "steps": 3000,
+   "batch_size": 64,
+   "learning_rate": 0.1,
+   "sampler": "sqrt",
+   "init": "shared"
+  },
+  "learning": {
+   "loss": "logit_adjusted",
+   "round_s": 10.0,
+   "compute_latency_s": 1.0,
+   "max_current_examples_per_round": 8,
+   "batch_size": 8,
+   "learning_rate": 0.003,
+   "replay_capacity": 200,
+   "replay_examples_per_round": 2
+  },
+  "horizons_s": [
+   10,
+   30,
+   60,
+   120,
+   300,
+   600
+  ],
+  "assignments": [
+   {
+    "name": "cFair_rFair",
+    "regions": {
+     "city street": "s_built_fair",
+     "residential": "s_open_fair"
+    }
+   },
+   {
+    "name": "cFair_rOverc",
+    "regions": {
+     "city street": "s_built_fair",
+     "residential": "s_open_overcast"
+    }
+   },
+   {
+    "name": "cFair_rRain",
+    "regions": {
+     "city street": "s_built_fair",
+     "residential": "s_open_rain"
+    }
+   },
+   {
+    "name": "cFair_rHrain",
+    "regions": {
+     "city street": "s_built_fair",
+     "residential": "s_open_hrain"
+    }
+   },
+   {
+    "name": "cFair_rFog",
+    "regions": {
+     "city street": "s_built_fair",
+     "residential": "s_open_fog"
+    }
+   },
+   {
+    "name": "cFair_rHfog",
+    "regions": {
+     "city street": "s_built_fair",
+     "residential": "s_open_hfog"
+    }
+   },
+   {
+    "name": "cOverc_rFair",
+    "regions": {
+     "city street": "s_built_overcast",
+     "residential": "s_open_fair"
+    }
+   },
+   {
+    "name": "cOverc_rOverc",
+    "regions": {
+     "city street": "s_built_overcast",
+     "residential": "s_open_overcast"
+    }
+   },
+   {
+    "name": "cOverc_rRain",
+    "regions": {
+     "city street": "s_built_overcast",
+     "residential": "s_open_rain"
+    }
+   },
+   {
+    "name": "cOverc_rHrain",
+    "regions": {
+     "city street": "s_built_overcast",
+     "residential": "s_open_hrain"
+    }
+   },
+   {
+    "name": "cOverc_rFog",
+    "regions": {
+     "city street": "s_built_overcast",
+     "residential": "s_open_fog"
+    }
+   },
+   {
+    "name": "cOverc_rHfog",
+    "regions": {
+     "city street": "s_built_overcast",
+     "residential": "s_open_hfog"
+    }
+   },
+   {
+    "name": "cRain_rFair",
+    "regions": {
+     "city street": "s_built_rain",
+     "residential": "s_open_fair"
+    }
+   },
+   {
+    "name": "cRain_rOverc",
+    "regions": {
+     "city street": "s_built_rain",
+     "residential": "s_open_overcast"
+    }
+   },
+   {
+    "name": "cRain_rRain",
+    "regions": {
+     "city street": "s_built_rain",
+     "residential": "s_open_rain"
+    }
+   },
+   {
+    "name": "cRain_rHrain",
+    "regions": {
+     "city street": "s_built_rain",
+     "residential": "s_open_hrain"
+    }
+   },
+   {
+    "name": "cRain_rFog",
+    "regions": {
+     "city street": "s_built_rain",
+     "residential": "s_open_fog"
+    }
+   },
+   {
+    "name": "cRain_rHfog",
+    "regions": {
+     "city street": "s_built_rain",
+     "residential": "s_open_hfog"
+    }
+   },
+   {
+    "name": "cHrain_rFair",
+    "regions": {
+     "city street": "s_built_hrain",
+     "residential": "s_open_fair"
+    }
+   },
+   {
+    "name": "cHrain_rOverc",
+    "regions": {
+     "city street": "s_built_hrain",
+     "residential": "s_open_overcast"
+    }
+   },
+   {
+    "name": "cHrain_rRain",
+    "regions": {
+     "city street": "s_built_hrain",
+     "residential": "s_open_rain"
+    }
+   },
+   {
+    "name": "cHrain_rHrain",
+    "regions": {
+     "city street": "s_built_hrain",
+     "residential": "s_open_hrain"
+    }
+   },
+   {
+    "name": "cHrain_rFog",
+    "regions": {
+     "city street": "s_built_hrain",
+     "residential": "s_open_fog"
+    }
+   },
+   {
+    "name": "cHrain_rHfog",
+    "regions": {
+     "city street": "s_built_hrain",
+     "residential": "s_open_hfog"
+    }
+   },
+   {
+    "name": "cFog_rFair",
+    "regions": {
+     "city street": "s_built_fog",
+     "residential": "s_open_fair"
+    }
+   },
+   {
+    "name": "cFog_rOverc",
+    "regions": {
+     "city street": "s_built_fog",
+     "residential": "s_open_overcast"
+    }
+   },
+   {
+    "name": "cFog_rRain",
+    "regions": {
+     "city street": "s_built_fog",
+     "residential": "s_open_rain"
+    }
+   },
+   {
+    "name": "cFog_rHrain",
+    "regions": {
+     "city street": "s_built_fog",
+     "residential": "s_open_hrain"
+    }
+   },
+   {
+    "name": "cFog_rFog",
+    "regions": {
+     "city street": "s_built_fog",
+     "residential": "s_open_fog"
+    }
+   },
+   {
+    "name": "cFog_rHfog",
+    "regions": {
+     "city street": "s_built_fog",
+     "residential": "s_open_hfog"
+    }
+   },
+   {
+    "name": "cHfog_rFair",
+    "regions": {
+     "city street": "s_built_hfog",
+     "residential": "s_open_fair"
+    }
+   },
+   {
+    "name": "cHfog_rOverc",
+    "regions": {
+     "city street": "s_built_hfog",
+     "residential": "s_open_overcast"
+    }
+   },
+   {
+    "name": "cHfog_rRain",
+    "regions": {
+     "city street": "s_built_hfog",
+     "residential": "s_open_rain"
+    }
+   },
+   {
+    "name": "cHfog_rHrain",
+    "regions": {
+     "city street": "s_built_hfog",
+     "residential": "s_open_hrain"
+    }
+   },
+   {
+    "name": "cHfog_rFog",
+    "regions": {
+     "city street": "s_built_hfog",
+     "residential": "s_open_fog"
+    }
+   },
+   {
+    "name": "cHfog_rHfog",
+    "regions": {
+     "city street": "s_built_hfog",
+     "residential": "s_open_hfog"
+    }
+   }
+  ],
+  "configurations": [
+   {
+    "name": "local",
+    "alpha": 0.0,
+    "links": "ideal"
+   },
+   {
+    "name": "full_ideal",
+    "alpha": 1.0,
+    "links": "ideal"
+   },
+   {
+    "name": "full_nominal",
+    "alpha": 1.0,
+    "links": "nominal"
+   },
+   {
+    "name": "full_sparse",
+    "alpha": 1.0,
+    "links": "sparse"
+   },
+   {
+    "name": "partial_nominal",
+    "alpha": 0.3,
+    "links": "nominal"
+   },
+   {
+    "name": "partial_replay_nominal",
+    "alpha": 0.3,
+    "links": "nominal",
+    "replay": true
+   },
+   {
+    "name": "unchanged_local",
+    "alpha": 0.0,
+    "links": "ideal",
+    "unchanged_distribution": true
+   },
+   {
+    "name": "unchanged_full_nominal",
+    "alpha": 1.0,
+    "links": "nominal",
+    "unchanged_distribution": true
+   }
+  ],
+  "parked_inactive": {
+   "min_stop_s": 60,
+   "speed_mps": 0.1,
+   "intervals": "../../artifacts/vehicular/main_most_corrected/parked_intervals_60s.json"
+  }
+ }
+}
