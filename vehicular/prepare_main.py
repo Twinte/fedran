@@ -4,6 +4,12 @@ RSU deployments and contacts. Traffic/coverage criteria only.
 Outputs under <output_dir>/inputs/:
   traces.parquet, visits.parquet, cohort.json, rsus_<deployment>.json,
   contacts_<deployment>.parquet, manifest.json
+
+Scenario-dependent keys (defaults reproduce MoST):
+  config.network                 road network, relative to scenario_dir (default in/most.net.xml)
+  main.region_rule               {"rule": "road_class"} (default) or {"rule": "grid", "cell_m": ...}
+  main.radio.deployments.<name>  RSU spacing in m (grid snapped to roads), or
+                                 {"file": path, "crs": "xy" | "lonlat"} for given RSU positions
 """
 
 from __future__ import annotations
@@ -15,6 +21,8 @@ import math
 from collections import defaultdict
 from pathlib import Path
 
+import xml.etree.ElementTree as ET
+
 import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -24,7 +32,59 @@ from .mobility import import_fcd
 from .most import load_main_config
 from .radio import RadioParams, link_rate_bps, place_rsus
 from .regions import build_visits
-from .zones import RoadClassAssigner, load_network
+from .zones import GridAssigner, RoadClassAssigner, load_network
+
+
+def region_assigner(rule: dict, classes: dict[str, str], shapes: list):
+    """Declared region map of a scenario: road class of the current edge (default) or grid cells."""
+    kind = rule.get("rule", "road_class")
+    if kind == "road_class":
+        return RoadClassAssigner(classes)
+    if kind == "grid":
+        return GridAssigner(shapes, cell_m=float(rule["cell_m"]))
+    raise ValueError(f"Unknown region rule {kind!r}")
+
+
+def network_location(net_file: Path) -> dict:
+    """netOffset and projection of a SUMO network (needed to place RSUs given in lon/lat)."""
+    for _, element in ET.iterparse(net_file, events=("end",)):
+        if element.tag == "location":
+            return {"net_offset": tuple(map(float, element.get("netOffset", "0,0").split(","))),
+                    "proj": element.get("projParameter", "!")}
+    raise ValueError(f"No <location> element in {net_file}")
+
+
+def load_rsu_file(path: Path, crs: str = "xy", net_file: Path | None = None) -> dict[str, tuple[float, float]]:
+    """Given RSU positions. JSON: {"rsus": {id: [x, y]}} or a list of {"id", "x", "y"} /
+    {"id", "lon", "lat"}. crs "xy" = SUMO network metres; "lonlat" = WGS84, projected with the
+    network's projParameter and shifted by its netOffset (needs pyproj)."""
+    if crs not in ("xy", "lonlat"):
+        raise ValueError(f"Unknown RSU crs {crs!r}")
+    if crs == "lonlat" and net_file is None:
+        raise ValueError("crs lonlat needs the network file")
+    data = json.loads(path.read_text())
+    items = data["rsus"] if isinstance(data, dict) else data
+    if isinstance(items, dict):
+        points = {str(k): (float(v[0]), float(v[1])) for k, v in items.items()}
+    else:
+        keys = ("x", "y") if crs == "xy" else ("lon", "lat")
+        points = {str(item["id"]): (float(item[keys[0]]), float(item[keys[1]])) for item in items}
+    if crs == "xy":
+        rsus = points
+    else:
+        location = network_location(net_file)
+        if location["proj"] in ("!", ""):
+            raise ValueError("The network has no geo projection; give RSUs in SUMO x/y")
+        from pyproj import Proj                          # optional dependency, only for lon/lat input
+        proj = Proj(location["proj"])
+        dx, dy = location["net_offset"]
+        rsus = {}
+        for name, (lon, lat) in points.items():
+            x, y = proj(lon, lat)
+            rsus[name] = (x + dx, y + dy)
+    if not rsus:
+        raise ValueError(f"No RSUs in {path}")
+    return {name: (round(x, 1), round(y, 1)) for name, (x, y) in sorted(rsus.items())}
 
 
 def _rank(seed: int, *parts: object) -> int:
@@ -132,13 +192,13 @@ def prepare(config_file: Path) -> dict:
     trace_report = import_fcd(fcd, traces, traffic_seed=int(config["traffic"]["seed"]),
                               vehicle_types=set(main["client_vehicle_types"]),
                               time_window=window)
-    net = input_path(source, config["scenario_dir"]) / "in" / "most.net.xml"
+    net = input_path(source, config["scenario_dir"]) / config.get("network", "in/most.net.xml")
     classes, shapes = load_network(net)
-    assigner = RoadClassAssigner(classes)
+    assigner = region_assigner(main.get("region_rule", {"rule": "road_class"}), classes, shapes)
     visits_file = out / "visits.parquet"
     visit_report = build_visits(traces, visits_file, assigner=assigner,
                                 rule_text=assigner.rule_text)
-    visit_report["unresolved_first_samples"] = assigner.unresolved
+    visit_report["unresolved_first_samples"] = getattr(assigner, "unresolved", 0)
     visits = pq.read_table(visits_file).to_pylist()
     cohort = select_cohort([v for v in visits if v["region_id"] != "unresolved"],
                            window=window, min_presence_s=float(main["cohort"]["min_presence_s"]),
@@ -148,13 +208,19 @@ def prepare(config_file: Path) -> dict:
     params = RadioParams(**main["radio"].get("params", {}))
     points = road_points(shapes)
     deployments = {}
-    for name, spacing in main["radio"]["deployments"].items():
-        rsus = place_rsus(points, float(spacing))
-        save_json(out / f"rsus_{name}.json", {"spacing_m": spacing, "rsus": rsus})
+    for name, spec in main["radio"]["deployments"].items():
+        if isinstance(spec, dict):                       # given positions (e.g., a real RSU network)
+            rsu_file = input_path(source, spec["file"])
+            rsus = load_rsu_file(rsu_file, spec.get("crs", "xy"), net)
+            described = {"file": spec["file"], "file_sha256": sha256(rsu_file), "crs": spec.get("crs", "xy")}
+        else:
+            rsus = place_rsus(points, float(spec))
+            described = {"spacing_m": spec}
+        save_json(out / f"rsus_{name}.json", {**described, "rsus": rsus})
         report = build_contacts(traces, visits, set(cohort["vehicles"]), rsus, params,
                                 int(main["radio"]["channel_seed"]),
                                 out / f"contacts_{name}.parquet")
-        deployments[name] = {"spacing_m": spacing, "rsus": len(rsus), **report}
+        deployments[name] = {**described, "rsus": len(rsus), **report}
     manifest = {"schema_version": 1, "config_sha256": sha256(source), "window": window,
                 "trace": trace_report, "visits": visit_report,
                 "cohort": {k: v for k, v in cohort.items() if k != "vehicles"},

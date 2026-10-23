@@ -175,9 +175,10 @@ def crossing_deficit(row: dict, classes: list[int]) -> tuple[float, float] | Non
     return float(np.clip(g, 0, None).sum()), float(len(grid))
 
 
-def deficit_blocks(root: Path, classes: list[int], run_configs=(DRIFT, CONTROL, "local")) -> dict:
+def deficit_blocks(root: Path, classes: list[int], run_configs=(DRIFT, CONTROL, "local"),
+                   configs=CONFIGS) -> dict:
     out = {}
-    for rel in CONFIGS:
+    for rel in configs:
         config, source = load_main_config(root / rel)
         out_root = input_path(source, config["output_dir"])
         traffic = int(config["traffic"]["seed"])
@@ -275,7 +276,11 @@ def main() -> None:
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--margin", type=float, default=MARGIN_PP)
+    parser.add_argument("--configs", nargs="+", default=list(CONFIGS),
+                        help="one config per traffic seed (default: the MoST campaign)")
+    parser.add_argument("--protocol", default="docs/protocols/shift_freeze.md")
     args = parser.parse_args()
+    configs = tuple(args.configs)
     if args.command == "metadata":
         save_json(args.out, build_metadata(args.root))
         return
@@ -285,11 +290,11 @@ def main() -> None:
     meta = meta_file["assignments"]
     from . import review_reanalysis                     # absolute accuracies use its class list
     review_reanalysis.CLASSES = list(meta_file["supported_classes"])
-    blocks, absolute, manifests, classes = load(args.root, CONFIGS, RUN_CONFIGS)
+    blocks, absolute, manifests, classes = load(args.root, configs, RUN_CONFIGS)
     if classes != meta_file["supported_classes"]:
         raise SystemExit(f"supported classes changed: {classes} vs {meta_file['supported_classes']}")
-    deficits = deficit_blocks(args.root, classes)
-    result = {"protocol": "docs/protocols/shift_freeze.md", "supported_classes": classes,
+    deficits = deficit_blocks(args.root, classes, configs=configs)
+    result = {"protocol": args.protocol, "supported_classes": classes,
               "blocks": len(blocks), "metadata_sha256": sha256(args.root / METADATA), "margin_pp": args.margin,
               **analyze(blocks, absolute, meta, deficits, args.margin)}
     proc = {}

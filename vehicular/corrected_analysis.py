@@ -8,6 +8,11 @@ replication. Secondary 5 = parking-threshold sensitivity (traffic 42, 300 s),
 7 = process counts.
 
     python -m vehicular.corrected_analysis --out artifacts/vehicular/corrected_analysis.json
+
+Another scenario reuses the same analysis with its own configs (defaults = the MoST campaign):
+    --configs <one config per traffic seed> --sensitivity none
+    --previous artifacts/vehicular/corrected_analysis.json --previous-key primary  (compare with MoST)
+    --protocol docs/protocols/<scenario>_freeze.md
 """
 
 from __future__ import annotations
@@ -32,6 +37,9 @@ CONFIGS = ("configs/vehicular/main_most_corrected.json", "configs/vehicular/main
            "configs/vehicular/main_most_traffic44_corrected.json")
 SENSITIVITY = "configs/vehicular/main_most_corrected_park300.json"
 RUN_CONFIGS = (DRIFT, CONTROL, "local")
+PROTOCOL = "docs/protocols/vedra_corrected_freeze.md"
+PREVIOUS = "artifacts/vehicular/replication_analysis.json"
+DEFAULT_REGIONS = ("city street", "residential")
 
 
 def load(root: Path, configs, run_configs):
@@ -77,12 +85,13 @@ def primary_fit(blocks: dict, metadata: dict) -> dict:
     return {"assignment_values_pp": v, **decide(f, float(mmd.max() - mmd.min()), margin=MARGIN_PP)}
 
 
-def driving_seconds(root: Path) -> dict:
+def driving_seconds(root: Path, configs=CONFIGS) -> dict:
     """Cohort in-region seconds in the window, total and minus parked intervals, per traffic seed."""
     out = {}
-    for rel in CONFIGS:
+    for rel in configs:
         config, source = load_main_config(root / rel)
         main = config["main"]
+        regions = tuple(main.get("regions", DEFAULT_REGIONS))
         inputs = input_path(source, config["output_dir"]) / "inputs"
         intervals = json.loads(input_path(source, main["parked_inactive"]["intervals"]).read_text())["intervals"]
         v = pq.read_table(inputs / "visits.parquet").to_pydict()
@@ -90,7 +99,7 @@ def driving_seconds(root: Path) -> dict:
         t0, t1 = float(main["window"]["start_s"]), float(main["window"]["end_s"])
         total = parked = 0.0
         for vid, reg, a0, a1 in zip(v["vehicle_id"], v["region_id"], v["entry_time_s"], v["exit_time_s"]):
-            if vid not in cohort or reg not in ("city street", "residential"):
+            if vid not in cohort or reg not in regions:
                 continue
             lo, hi = max(a0, t0), min(a1, t1)
             if hi <= lo:
@@ -107,28 +116,40 @@ def main() -> None:
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=12)
+    parser.add_argument("--configs", nargs="+", default=list(CONFIGS), help="one config per traffic seed")
+    parser.add_argument("--sensitivity", default=SENSITIVITY, help="parking-threshold config, or 'none'")
+    parser.add_argument("--metadata", default="artifacts/vehicular/main_analysis.json",
+                        help="JSON whose 'metadata' gives MMD and difficulty per assignment")
+    parser.add_argument("--previous", default=PREVIOUS, help="campaign compared in 'vs_original_campaign'")
+    parser.add_argument("--previous-key", default="primary")
+    parser.add_argument("--protocol", default=PROTOCOL)
     args = parser.parse_args()
     root = args.root
-    blocks, absolute, manifests, classes = load(root, CONFIGS, RUN_CONFIGS)
-    main_analysis = json.loads((root / "artifacts/vehicular/main_analysis.json").read_text())
-    replication = json.loads((root / "artifacts/vehicular/replication_analysis.json").read_text())
+    configs = tuple(args.configs)
+    blocks, absolute, manifests, classes = load(root, configs, RUN_CONFIGS)
+    main_analysis = json.loads((root / args.metadata).read_text())
+    previous = json.loads((root / args.previous).read_text())
     metadata = main_analysis["metadata"]
-    result = {"protocol": "docs/protocols/vedra_corrected_freeze.md", "supported_classes": classes,
+    result = {"protocol": args.protocol, "supported_classes": classes,
               "blocks": len(blocks), "metadata": metadata,
-              **analyze(blocks, absolute, metadata, replication["primary"]["assignment_values_pp"])}
-    result["secondary"]["vs_replication_note"] = "secondary 'vs_original_campaign' here compares with the shared-init replication"
+              **analyze(blocks, absolute, metadata, previous[args.previous_key]["assignment_values_pp"])}
+    result["secondary"]["vs_replication_note"] = (
+        "secondary 'vs_original_campaign' here compares with the shared-init replication" if args.previous == PREVIOUS
+        else f"secondary 'vs_original_campaign' here compares with {args.previous} ({args.previous_key})")
     # 5. sensitivity: traffic 42, 60 s (this campaign) vs 300 s
-    sens_blocks, _, sens_manifests, _ = load(root, (SENSITIVITY,), (DRIFT, CONTROL))
-    b42 = {k: v for k, v in blocks.items() if k[1] == 42}
-    result["secondary"]["parking_threshold_sensitivity"] = {
-        "traffic42_min_stop_60s": primary_fit(b42, metadata), "traffic42_min_stop_300s": primary_fit(sens_blocks, metadata)}
+    if args.sensitivity != "none":
+        sens_blocks, _, sens_manifests, _ = load(root, (args.sensitivity,), (DRIFT, CONTROL))
+        b42 = {k: v for k, v in blocks.items() if k[1] == 42}
+        result["secondary"]["parking_threshold_sensitivity"] = {
+            "traffic42_min_stop_60s": primary_fit(b42, metadata),
+            "traffic42_min_stop_300s": primary_fit(sens_blocks, metadata)}
     # 6. impact characterization on the corrected runs
-    impact.CONFIGS = CONFIGS
+    impact.CONFIGS = configs
     jobs, visits = impact.run_paths(root)
     with Pool(args.workers) as pool:
         loaded = pool.map(impact.read_run, [p for _, p in jobs])
     imp = impact.analyze({k: r for (k, _), r in zip(jobs, loaded)}, visits)
-    drive = driving_seconds(root)
+    drive = driving_seconds(root, configs)
     factor = float(np.mean([d["in_region_s"] / d["driving_s"] for d in drive.values()]))
     imp["exposure"]["driving_time"] = {"per_traffic": {str(k): v for k, v in drive.items()},
                                        "factor_all_to_driving": factor,
@@ -147,13 +168,13 @@ def main() -> None:
     result["secondary"]["process_counts"] = proc
     save_json(args.out, result)
     p, b = result["primary"], result["secondary"]["collaboration_benefit_absolute"]["dest_60"]
-    s = result["secondary"]["parking_threshold_sensitivity"]
+    s = result["secondary"].get("parking_threshold_sensitivity")
     print(json.dumps({"decision": p["decision"], "effect_pp_over_span": p["pp_over_span"], "ci95": p["ci95_pp_over_span"],
                       "p": p["p"], "local_decision": result["secondary"]["local_vehicles"]["decision"],
                       "collab_minus_local_dest60": b["mean_diff"], "ci95_collab": b["ci95_assignments"],
                       "vs_replication_mean_change_pp": result["secondary"]["vs_original_campaign"]["mean_change_pp"],
-                      "sensitivity_60s": s["traffic42_min_stop_60s"]["pp_over_span"],
-                      "sensitivity_300s": s["traffic42_min_stop_300s"]["pp_over_span"]}, indent=1))
+                      "sensitivity_60s": s["traffic42_min_stop_60s"]["pp_over_span"] if s else None,
+                      "sensitivity_300s": s["traffic42_min_stop_300s"]["pp_over_span"] if s else None}, indent=1))
 
 
 if __name__ == "__main__":
