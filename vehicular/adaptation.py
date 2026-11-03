@@ -230,6 +230,12 @@ class OnlineDDM:
                     self.hold[g] = r + MITIGATION + getattr(self, "extra_hold", 0)   # + validation period
         return fired
 
+    def external_start(self, r: int, g: str, hold_until: int) -> None:
+        """Work 4 A1: a mitigation started by the policy (re-adaptation): the test restarts as after an alarm."""
+        self.quiet[g] = max(self.quiet[g], r + QUIET)
+        self.hold[g] = max(self.hold[g], hold_until)
+        self.st[g] = [0.0, 0.0, np.inf, None, None]
+
 
 class FlashServer:
     """Flash's server-side drift-aware adaptive optimizer (Panchal et al., ICML 2023, Algorithm 1, lines

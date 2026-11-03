@@ -120,3 +120,19 @@ def test_converge_capped():
     p = make_darefl({"patience": 10, "max_rounds": 30})
     run(p, lambda r: 0.5 if r <= 400 else 0.5 - 0.005 * (r - 400))
     assert p.until["D0"] == 430
+
+
+def test_readapt_restarts_ddm():
+    """With DDM as detector, a re-adaptation restarts DDM's statistics and holds it, as its own alarm does."""
+    p = Policy({**DAREFL, "validate_rounds": 6, "extend": {"delta": 0.01, "max_rounds": 120, "rule": "trend"},
+                "readapt": {"rise": 0.05}}, regions=REG)
+    p.detector.step = lambda r, rws: ["D0"] if r == 400 else []
+    p.detector.st["D0"] = [5.0, 50.0, 0.1, 0.1, 0.01]
+    for r in range(200, 520):
+        if r == 421:
+            p.record_validation("D0", 0.9, 0.3)
+            assert p.decide(r, "D0")
+        p.end_of_round(r, rows(0.5 if r <= 400 else (0.2 if r < 437 else 0.3)), {}, {})
+        if p.readapts["D0"]:
+            break
+    assert p.readapts["D0"] == [445] and p.detector.st["D0"][1] == 0.0 and p.detector.hold["D0"] == 459 + 6
