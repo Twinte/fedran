@@ -93,3 +93,30 @@ def test_trend_rule_alarm_at_onset():
         p = make({"extend": {"delta": 0.01, "max_rounds": 120, "rule": rule}})
         run(p, rate)
         assert p.until["D0"] == until, rule
+
+
+DAREFL = {"mode": "triggered", "detector": "D8", "tau": 2.5, "mitigation_lr": 0.03, "mitigation_epochs": 5}
+
+
+def make_darefl(conv, alarm_at=400):
+    p = Policy({**DAREFL, "converge": conv}, regions=REG)
+    p.detector.step = lambda r, rws: ["D0"] if r == alarm_at else []
+    return p
+
+
+def test_converge_stops_after_patience():
+    """DareFL convergence detection: the KPI (1 - error rate) improves until round 420, then stays flat;
+    with patience 10 the mitigation ends at round 430, one round at a time until then."""
+    p = make_darefl({"patience": 10})
+    for r in range(200, 520):
+        p.end_of_round(r, rows(0.5 if r <= 400 else max(0.3, 0.5 - 0.01 * (r - 400))), {}, {})
+        if r == 400:
+            assert p.until["D0"] == 401 and p.episodes["D0"] == [401]
+    assert p.until["D0"] == 430 and p.conv_log["D0"][0]["end"] == 430
+    assert p.mitigating(430, "D0") and not p.mitigating(431, "D0") and p.detector.hold["D0"] >= 430
+
+
+def test_converge_capped():
+    p = make_darefl({"patience": 10, "max_rounds": 30})
+    run(p, lambda r: 0.5 if r <= 400 else 0.5 - 0.005 * (r - 400))
+    assert p.until["D0"] == 430

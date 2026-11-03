@@ -353,7 +353,17 @@ class Policy:
         self.ext_rule = ext.get("rule", "chunk") if ext else "chunk"
         self.chunk_rounds: dict[str, list] = {g: [] for g in self.regions}
         self.rise = None if not re_ else float(re_["rise"])
-        self.a1 = self.ext_delta is not None or self.rise is not None or self.fixed_rounds != MITIGATION
+        # "converge" (DareFL baseline, Drainakis et al., IFIP Networking 2024, convergence detection): every round
+        # the region's KPI is the published model's accuracy on its trained vehicles' batches (pooled, 1 - error
+        # rate); a mitigation goes on one round at a time until the KPI has not exceeded its best value of this
+        # mitigation for `patience` rounds (DareFL's beta_4), up to `max_rounds`.
+        conv = self.spec.get("converge") or {}
+        self.conv_patience = None if not conv else int(conv["patience"])
+        self.conv_max = int(conv.get("max_rounds", 720)) if conv else 720
+        self.conv_best: dict[str, tuple | None] = {g: None for g in self.regions}
+        self.conv_log: dict[str, list] = {g: [] for g in self.regions}
+        self.a1 = (self.ext_delta is not None or self.rise is not None or self.fixed_rounds != MITIGATION
+                   or self.conv_patience is not None)
         self.err_hist = {g: deque(maxlen=MITIGATION) for g in self.regions}     # per round [errors, n]
         self.chunk = {g: [0.0, 0] for g in self.regions}
         self.prev_rate: dict[str, float | None] = {g: None for g in self.regions}
@@ -452,6 +462,9 @@ class Policy:
         hist = self.err_hist[g]
         self.prev_rate[g] = self._rate([sum(x[0] for x in hist), sum(x[1] for x in hist)])
         self.after_keep[g] = None
+        if self.conv_patience is not None:              # one round at a time, until convergence
+            self.until[g] = r + 1
+            self.conv_best[g] = None
         self._hold_detector(r, g, external=g in self._external)
 
     def _a1_round(self, r: int, rows: list[dict], starts: list[str]) -> list[str]:
@@ -464,6 +477,17 @@ class Policy:
         for g in self.regions:
             self.err_hist[g].append(acc[g])
             s = self.mit_start[g]
+            if self.conv_patience is not None and s is not None and s <= r <= self.until[g]:
+                kpi = 1 - acc[g][0] / acc[g][1] if acc[g][1] > 0 else None
+                b = self.conv_best[g]
+                if kpi is not None and (b is None or kpi > b[0]):
+                    self.conv_best[g] = b = (kpi, r)
+                if r == self.until[g]:
+                    if r - (b[1] if b is not None else s) < self.conv_patience and r - s + 1 < self.conv_max:
+                        self.until[g] = r + 1
+                        self._hold_detector(r, g)
+                    else:
+                        self.conv_log[g].append({"start": s, "end": r, "best": None if b is None else list(b)})
             if self.ext_delta is not None and s is not None and s <= r <= self.until[g]:
                 c = self.chunk[g]
                 c[0] += acc[g][0]
@@ -509,7 +533,8 @@ class Policy:
     def summary(self) -> dict:
         out = {"mode": self.mode, "spec": self.spec, "episodes": self.episodes, "mitigation_rounds": MITIGATION}
         if self.a1:
-            out["a1"] = {"fixed_rounds": self.fixed_rounds, "chunks": self.chunk_log, "readapts": self.readapts}
+            out["a1"] = {"fixed_rounds": self.fixed_rounds, "chunks": self.chunk_log, "readapts": self.readapts,
+                         "converge": self.conv_log}
         if self.validate:
             out["validation"] = self.decisions
         if self.detector is not None:
