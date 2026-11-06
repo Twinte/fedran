@@ -1,0 +1,198 @@
+{
+ "schema_version": 1,
+ "kind": "main_scenario",
+ "status": "Aveiro region, demand calibrated to ATCLL counts (v3, 2026-11-05); exploratory, not frozen",
+ "scenario_dir": "../../../aveiro_region/v3",
+ "sumo_target": "../../.vendor/sumo-1.22.0",
+ "sumo_version": "1.22.0",
+ "traffic": {
+  "begin_s": 21600,
+  "end_s": 32400,
+  "seed": 42,
+  "fcd_period_s": 1.0
+ },
+ "output_dir": "../../artifacts/vehicular/aveiro_v3",
+ "main": {
+  "window": {
+   "start_s": 25200,
+   "end_s": 32400,
+   "note": "07:00-09:00 morning peak, as MoST/LuST; traffic from 06:00"
+  },
+  "client_vehicle_types": [
+   "DEFAULT_VEHTYPE"
+  ],
+  "cohort": {
+   "min_presence_s": 300,
+   "max_vehicles": 1000,
+   "seed": 20261002
+  },
+  "radio": {
+   "channel_seed": 20261002,
+   "params": {
+    "rate_model": "mcs",
+    "mac_overhead_s": 0.0003
+   },
+   "deployments": {
+    "nominal": 300,
+    "sparse": 600,
+    "atcll": {
+     "file": "../../../aveiro_region/v3/rsus_atcll_xy.json",
+     "crs": "xy"
+    }
+   },
+   "rsu_capacity_bps": 11000000
+  },
+  "data": {
+   "pool_dir": "../../artifacts/vehicular/main_most/bdd/pools",
+   "slot_s": 2.0,
+   "samples_per_slot": 2
+  },
+  "warmup": {
+   "steps": 3000,
+   "batch_size": 64,
+   "learning_rate": 0.03,
+   "sampler": "sqrt",
+   "init": "shared"
+  },
+  "learning": {
+   "loss": "logit_adjusted",
+   "round_s": 10.0,
+   "compute_latency_s": 1.0,
+   "max_current_examples_per_round": 8,
+   "batch_size": 8,
+   "learning_rate": 0.001,
+   "replay_capacity": 200,
+   "replay_examples_per_round": 2
+  },
+  "horizons_s": [
+   30,
+   60,
+   120
+  ],
+  "assignments": [
+   {
+    "name": "cDay_rDay",
+    "regions": {
+     "city street": "city_day",
+     "residential": "res_day"
+    }
+   },
+   {
+    "name": "cDay_rDusk",
+    "regions": {
+     "city street": "city_day",
+     "residential": "res_dusk"
+    }
+   },
+   {
+    "name": "cDay_rNight",
+    "regions": {
+     "city street": "city_day",
+     "residential": "res_night"
+    }
+   },
+   {
+    "name": "cDusk_rDay",
+    "regions": {
+     "city street": "city_dusk",
+     "residential": "res_day"
+    }
+   },
+   {
+    "name": "cDusk_rDusk",
+    "regions": {
+     "city street": "city_dusk",
+     "residential": "res_dusk"
+    }
+   },
+   {
+    "name": "cDusk_rNight",
+    "regions": {
+     "city street": "city_dusk",
+     "residential": "res_night"
+    }
+   },
+   {
+    "name": "cNight_rDay",
+    "regions": {
+     "city street": "city_night",
+     "residential": "res_day"
+    }
+   },
+   {
+    "name": "cNight_rDusk",
+    "regions": {
+     "city street": "city_night",
+     "residential": "res_dusk"
+    }
+   },
+   {
+    "name": "cNight_rNight",
+    "regions": {
+     "city street": "city_night",
+     "residential": "res_night"
+    }
+   }
+  ],
+  "configurations": [
+   {
+    "name": "local",
+    "alpha": 0.0,
+    "links": "ideal"
+   },
+   {
+    "name": "full_ideal",
+    "alpha": 1.0,
+    "links": "ideal"
+   },
+   {
+    "name": "full_nominal",
+    "alpha": 1.0,
+    "links": "nominal"
+   },
+   {
+    "name": "full_sparse",
+    "alpha": 1.0,
+    "links": "sparse"
+   },
+   {
+    "name": "partial_nominal",
+    "alpha": 0.3,
+    "links": "nominal"
+   },
+   {
+    "name": "partial_replay_nominal",
+    "alpha": 0.3,
+    "links": "nominal",
+    "replay": true
+   },
+   {
+    "name": "unchanged_local",
+    "alpha": 0.0,
+    "links": "ideal",
+    "unchanged_distribution": true
+   },
+   {
+    "name": "unchanged_full_nominal",
+    "alpha": 1.0,
+    "links": "nominal",
+    "unchanged_distribution": true
+   }
+  ],
+  "parked_inactive": {
+   "min_stop_s": 60,
+   "speed_mps": 0.1,
+   "intervals": "../../artifacts/vehicular/aveiro_v3/parked_intervals_60s.json"
+  }
+ },
+ "sumocfg": "aveiro_v3.sumocfg",
+ "network": "net.xml",
+ "scenario_source": "OSM extract (Overpass, ODbL) + ATCLL public mobility API counts 2026-10-26..30; routeSampler + random background",
+ "scenario_sha256": {
+  "aveiro_v3.sumocfg": "c4a765fb26d846d5ed27d7adc5a9b4e4ba87dcd1a2fde9cb1dfd3bb1222354fe",
+  "background.rou.xml": "d57fac4f105d244ab8e2db16a6bdcefa40e475bf1fb6ac1815438a80747421bb",
+  "net.xml": "fde7a64b6f97906a49a89d47d3b4d6d2db5fcfb7064d66bfa663f1de8ba96a0f",
+  "rsus_atcll_xy.json": "74ef038be26a913abdfc7d9a4911402de96dfff65aae4f00444e113bb12487c8",
+  "sampled.rou.xml": "5ab75d85ea1ec8777eb5720c2123bac42581c6baeeee44111c616aa2272c9a80"
+ }
+}

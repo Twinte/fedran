@@ -92,21 +92,38 @@ def _rank(seed: int, *parts: object) -> int:
 
 
 def select_cohort(visits: list[dict], *, window: tuple[float, float], min_presence_s: float,
-                  max_vehicles: int, seed: int) -> dict:
+                  max_vehicles: int, seed: int, movers: set[str] | None = None,
+                  min_moving_s: float | None = None) -> dict:
     """Eligible: client vehicles with total in-window presence >= min_presence_s.
-    Ordered by a keyed hash (not by any outcome) and capped."""
+    Ordered by a keyed hash (not by any outcome) and capped.
+    Optional (main.cohort.min_moving_s): only vehicles in `movers`, i.e. that drive for at least
+    min_moving_s inside the window; excludes cars parked for the whole window (absent = old rule)."""
     presence = defaultdict(float)
     crossings = defaultdict(int)
     for visit in visits:
         presence[visit["vehicle_id"]] += visit["exit_time_s"] - visit["entry_time_s"]
         if visit["previous_region"] is not None:
             crossings[visit["vehicle_id"]] += 1
-    eligible = sorted((v for v, p in presence.items() if p >= min_presence_s),
+    eligible = sorted((v for v, p in presence.items()
+                       if p >= min_presence_s and (movers is None or v in movers)),
                       key=lambda v: _rank(seed, "cohort", v))
     chosen = sorted(eligible[:max_vehicles])
-    return {"vehicles": chosen, "eligible": len(eligible),
-            "rule": f"in-window presence >= {min_presence_s} s; keyed-hash order; cap {max_vehicles}",
+    rule = f"in-window presence >= {min_presence_s} s; keyed-hash order; cap {max_vehicles}"
+    if movers is not None:
+        rule += f"; drives >= {min_moving_s} s in window"
+    return {"vehicles": chosen, "eligible": len(eligible), "rule": rule,
             "crossings_in_cohort": int(sum(crossings[v] for v in chosen))}
+
+
+def moving_vehicles(traces: Path, min_moving_s: float, period_s: float, speed_mps: float = 0.1) -> set[str]:
+    """Vehicles with >= min_moving_s of trace samples faster than speed_mps (traces are already
+    restricted to the window); same speed threshold as the parked rule."""
+    t = pq.read_table(traces, columns=["vehicle_id", "speed_mps"]).to_pydict()
+    moving = defaultdict(float)
+    for v, sp in zip(t["vehicle_id"], t["speed_mps"]):
+        if sp > speed_mps:
+            moving[v] += period_s
+    return {v for v, m in moving.items() if m >= min_moving_s}
 
 
 def road_points(shapes: list, step_m: float = 10.0) -> np.ndarray:
@@ -200,10 +217,14 @@ def prepare(config_file: Path) -> dict:
                                 rule_text=assigner.rule_text)
     visit_report["unresolved_first_samples"] = getattr(assigner, "unresolved", 0)
     visits = pq.read_table(visits_file).to_pylist()
+    min_moving = main["cohort"].get("min_moving_s")      # optional; absent in MoST/LuST configs
+    movers = None if min_moving is None else moving_vehicles(
+        traces, float(min_moving), float(config["traffic"]["fcd_period_s"]))
     cohort = select_cohort([v for v in visits if v["region_id"] != "unresolved"],
                            window=window, min_presence_s=float(main["cohort"]["min_presence_s"]),
                            max_vehicles=int(main["cohort"]["max_vehicles"]),
-                           seed=int(main["cohort"]["seed"]))
+                           seed=int(main["cohort"]["seed"]), movers=movers,
+                           min_moving_s=None if min_moving is None else float(min_moving))
     save_json(out / "cohort.json", cohort)
     params = RadioParams(**main["radio"].get("params", {}))
     points = road_points(shapes)

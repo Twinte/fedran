@@ -39,3 +39,13 @@ def test_cohort_presence_rule_and_cap():
     assert cohort["vehicles"] == ["a"] and cohort["eligible"] == 1
     capped = select_cohort(VISITS, window=(0, 20), min_presence_s=0, max_vehicles=1, seed=1)
     assert len(capped["vehicles"]) == 1 and capped["eligible"] == 2
+
+
+def test_cohort_movers_filter():
+    """min_moving_s: vehicles outside `movers` are not eligible; movers=None keeps the old rule."""
+    base = select_cohort(VISITS, window=(0, 20), min_presence_s=0, max_vehicles=99, seed=1)
+    keep = set(base["vehicles"][:1])
+    only = select_cohort(VISITS, window=(0, 20), min_presence_s=0, max_vehicles=99, seed=1,
+                         movers=keep, min_moving_s=60)
+    assert only["vehicles"] == sorted(keep) and only["eligible"] == 1
+    assert "drives >= 60" in only["rule"] and "drives" not in base["rule"]
