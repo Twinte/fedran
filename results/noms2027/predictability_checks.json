@@ -1,0 +1,138 @@
+{
+  "flow_share_leaving_city": {
+    "most": 0.5688516669350943,
+    "lust": 0.47362996048788863
+  },
+  "shift": {
+    "assignments": 36,
+    "T0_mixture_identity": {
+      "most": {
+        "max_abs_residual_pp": 0.0017700971467977666,
+        "fitted_w": 0.5688716435833424,
+        "observed_w": 0.5688516669350943
+      },
+      "lust": {
+        "max_abs_residual_pp": 0.0007266321784653584,
+        "fitted_w": 0.4736402369116665,
+        "observed_w": 0.47362996048788863
+      }
+    },
+    "T1_invariance": {
+      "direction_costs": {
+        "n": 72,
+        "pearson_r": 0.9748218201261356,
+        "slope_lust_on_most": 0.8158714090479278,
+        "mean_diff_pp": 0.7536199891232687
+      },
+      "net_values": {
+        "n": 36,
+        "pearson_r": 0.6594598909905249
+      }
+    },
+    "T2_change_from_flow": {
+      "pearson_r": 0.9007653293321075,
+      "slope_observed_on_predicted": 0.7883050589991446,
+      "share_of_variance_explained": 0.5138563356681793
+    },
+    "T3_predict_lust": {
+      "naive_most_values": {
+        "r2": -0.7603002443812785,
+        "rmse_pp": 1.7871649397919578
+      },
+      "most_direction_costs_with_lust_flow": {
+        "r2": 0.15672898672231006,
+        "rmse_pp": 1.2369576970631144
+      }
+    },
+    "T4_ceiling_B": {
+      "most": 127.15307866616523,
+      "lust": 126.54676805502311
+    },
+    "T5_spread_by_mmd": {
+      "0.0-0.15": {
+        "n": 64,
+        "min_abs_pp": 0.025066133172252716,
+        "max_abs_pp": 12.516733514847205,
+        "median_abs_pp": 3.6445912464562316
+      },
+      "0.15-0.25": {
+        "n": 44,
+        "min_abs_pp": 0.1668282087965556,
+        "max_abs_pp": 22.856847991358368,
+        "median_abs_pp": 4.431723980914804
+      },
+      "0.25-0.5": {
+        "n": 36,
+        "min_abs_pp": 0.7877927003685168,
+        "max_abs_pp": 37.07857328125628,
+        "median_abs_pp": 12.856107125452645
+      }
+    }
+  },
+  "bdd": {
+    "assignments": 9,
+    "T0_mixture_identity": {
+      "most": {
+        "max_abs_residual_pp": 0.0014104190551256224,
+        "fitted_w": 0.5688873359967846,
+        "observed_w": 0.5688516669350943
+      },
+      "lust": {
+        "max_abs_residual_pp": 0.00032602812964999117,
+        "fitted_w": 0.4736421691187824,
+        "observed_w": 0.47362996048788863
+      }
+    },
+    "T1_invariance": {
+      "direction_costs": {
+        "n": 18,
+        "pearson_r": 0.9566179362291881,
+        "slope_lust_on_most": 0.698622070456588,
+        "mean_diff_pp": 0.6062177090525437
+      },
+      "net_values": {
+        "n": 9,
+        "pearson_r": 0.8004956660731228
+      }
+    },
+    "T2_change_from_flow": {
+      "pearson_r": 0.8651999602321852,
+      "slope_observed_on_predicted": 0.7306531998591399,
+      "share_of_variance_explained": 0.13370814554593047
+    },
+    "T3_predict_lust": {
+      "naive_most_values": {
+        "r2": 0.20270860407333546,
+        "rmse_pp": 1.1632128010803897
+      },
+      "most_direction_costs_with_lust_flow": {
+        "r2": 0.4595450939300171,
+        "rmse_pp": 0.9577019374897633
+      }
+    },
+    "T4_ceiling_B": {
+      "most": 87.76052401085985,
+      "lust": 77.19905273065851
+    },
+    "T5_spread_by_mmd": {
+      "0.0-0.15": {
+        "n": 20,
+        "min_abs_pp": 0.921506409425827,
+        "max_abs_pp": 7.875317519618881,
+        "median_abs_pp": 3.492462422463571
+      },
+      "0.15-0.25": {
+        "n": 8,
+        "min_abs_pp": 0.8458184769810919,
+        "max_abs_pp": 18.354640320716666,
+        "median_abs_pp": 7.511041328818827
+      },
+      "0.25-0.5": {
+        "n": 8,
+        "min_abs_pp": 0.9104164377296333,
+        "max_abs_pp": 18.860275560843586,
+        "median_abs_pp": 11.240949620063141
+      }
+    }
+  }
+}

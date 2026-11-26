@@ -1,0 +1,20 @@
+~/ResearchFL/fedran_gen/vehicular/impact_analysis.py:123: RuntimeWarning: Mean of empty slice
+  return {"mean": float(np.nanmean(v)), "ci95_blocks": _ci(v), "blocks": int(np.isfinite(v).sum())}
+{
+ "decision": "supported",
+ "effect_pp_over_span": 3.6816620520013132,
+ "ci95": [
+  0.9100559229874292,
+  6.453268181015197
+ ],
+ "p": 0.017458579041563133,
+ "local_decision": "supported",
+ "collab_minus_local_dest60": 2.959528600080799,
+ "ci95_collab": [
+  1.82750315725284,
+  4.091554042908758
+ ],
+ "vs_replication_mean_change_pp": -1.4505099118843576,
+ "sensitivity_60s": 3.6976384011027106,
+ "sensitivity_300s": 3.7113928044398246
+}

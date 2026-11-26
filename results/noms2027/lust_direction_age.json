@@ -1,0 +1,524 @@
+{
+  "age_bins_s": [
+    "0",
+    "20",
+    "120",
+    "600",
+    "1800",
+    "inf"
+  ],
+  "by_direction_age": {
+    "lust": {
+      "city_fog|from city street|0-20": {
+        "destination_acc": 49.77224136208723,
+        "gap_pp": -0.844164435232933,
+        "n": 1320,
+        "source_acc": 48.928076926854295
+      },
+      "city_fog|from city street|120-600": {
+        "destination_acc": 50.53843682020403,
+        "gap_pp": -1.2602329203858647,
+        "n": 35520,
+        "source_acc": 49.27820389981817
+      },
+      "city_fog|from city street|1800-inf": {
+        "destination_acc": 51.603061905900184,
+        "gap_pp": -1.5984883554129385,
+        "n": 288,
+        "source_acc": 50.004573550487244
+      },
+      "city_fog|from city street|20-120": {
+        "destination_acc": 50.409590461458045,
+        "gap_pp": -1.2180451993315315,
+        "n": 9456,
+        "source_acc": 49.19154526212651
+      },
+      "city_fog|from city street|600-1800": {
+        "destination_acc": 50.79035423541737,
+        "gap_pp": -1.3175360694722054,
+        "n": 19584,
+        "source_acc": 49.47281816594516
+      },
+      "city_fog|from residential|0-20": {
+        "destination_acc": 48.85503336201773,
+        "gap_pp": 5.196554204905432,
+        "n": 3264,
+        "source_acc": 54.05158756692316
+      },
+      "city_fog|from residential|120-600": {
+        "destination_acc": 49.43984496823898,
+        "gap_pp": 4.121150932594419,
+        "n": 33648,
+        "source_acc": 53.5609959008334
+      },
+      "city_fog|from residential|1800-inf": {
+        "destination_acc": 50.07303494956315,
+        "gap_pp": 4.561758368118172,
+        "n": 216,
+        "source_acc": 54.634793317681314
+      },
+      "city_fog|from residential|20-120": {
+        "destination_acc": 49.13112820578684,
+        "gap_pp": 4.98014200562378,
+        "n": 21024,
+        "source_acc": 54.11127021141061
+      },
+      "city_fog|from residential|600-1800": {
+        "destination_acc": 49.5585078618745,
+        "gap_pp": 4.364371535385531,
+        "n": 15384,
+        "source_acc": 53.92287939726003
+      },
+      "res_fog|from city street|0-20": {
+        "destination_acc": 39.9213158323659,
+        "gap_pp": 21.714555761332953,
+        "n": 1320,
+        "source_acc": 61.635871593698845
+      },
+      "res_fog|from city street|120-600": {
+        "destination_acc": 40.64016261352169,
+        "gap_pp": 20.525822129460224,
+        "n": 35520,
+        "source_acc": 61.16598474298191
+      },
+      "res_fog|from city street|1800-inf": {
+        "destination_acc": 41.83987104923717,
+        "gap_pp": 19.487313162021742,
+        "n": 288,
+        "source_acc": 61.32718421125891
+      },
+      "res_fog|from city street|20-120": {
+        "destination_acc": 40.52639908363772,
+        "gap_pp": 20.545773314707223,
+        "n": 9456,
+        "source_acc": 61.07217239834494
+      },
+      "res_fog|from city street|600-1800": {
+        "destination_acc": 40.94321552442321,
+        "gap_pp": 20.336657477724884,
+        "n": 19584,
+        "source_acc": 61.27987300214809
+      },
+      "res_fog|from residential|0-20": {
+        "destination_acc": 54.49439966916189,
+        "gap_pp": -11.690991453762022,
+        "n": 3264,
+        "source_acc": 42.80340821539987
+      },
+      "res_fog|from residential|120-600": {
+        "destination_acc": 55.92721835578395,
+        "gap_pp": -13.085396527195611,
+        "n": 33648,
+        "source_acc": 42.841821828588344
+      },
+      "res_fog|from residential|1800-inf": {
+        "destination_acc": 56.07365904885836,
+        "gap_pp": -12.394237257213414,
+        "n": 216,
+        "source_acc": 43.67942179164494
+      },
+      "res_fog|from residential|20-120": {
+        "destination_acc": 54.35095730027845,
+        "gap_pp": -11.38506241737537,
+        "n": 21024,
+        "source_acc": 42.96589488290307
+      },
+      "res_fog|from residential|600-1800": {
+        "destination_acc": 55.79222492784399,
+        "gap_pp": -12.711069312050498,
+        "n": 15384,
+        "source_acc": 43.08115561579349
+      }
+    },
+    "most": {
+      "city_fog|from city street|0-20": {
+        "destination_acc": 48.402576100736695,
+        "gap_pp": -0.1654750546065093,
+        "n": 936,
+        "source_acc": 48.23710104613018
+      },
+      "city_fog|from city street|120-600": {
+        "destination_acc": 49.239075078820655,
+        "gap_pp": -0.5166591877666282,
+        "n": 40008,
+        "source_acc": 48.72241589105402
+      },
+      "city_fog|from city street|1800-inf": {
+        "destination_acc": 49.85593586190697,
+        "gap_pp": -0.9154331243055358,
+        "n": 96,
+        "source_acc": 48.94050273760144
+      },
+      "city_fog|from city street|20-120": {
+        "destination_acc": 48.4604705622405,
+        "gap_pp": -0.6060689477506551,
+        "n": 4776,
+        "source_acc": 47.85440161448985
+      },
+      "city_fog|from city street|600-1800": {
+        "destination_acc": 49.63564372059131,
+        "gap_pp": -0.6818735834928762,
+        "n": 38952,
+        "source_acc": 48.95377013709844
+      },
+      "city_fog|from residential|0-20": {
+        "destination_acc": 48.12111836667872,
+        "gap_pp": 6.108822238733394,
+        "n": 696,
+        "source_acc": 54.229940605412125
+      },
+      "city_fog|from residential|120-600": {
+        "destination_acc": 49.873301627231804,
+        "gap_pp": 1.7974110822585192,
+        "n": 25368,
+        "source_acc": 51.67071270949032
+      },
+      "city_fog|from residential|1800-inf": {
+        "destination_acc": 50.11520626266466,
+        "gap_pp": 1.2554078574226493,
+        "n": 24,
+        "source_acc": 51.37061412008731
+      },
+      "city_fog|from residential|20-120": {
+        "destination_acc": 49.344468277841614,
+        "gap_pp": 2.9045575307477747,
+        "n": 11160,
+        "source_acc": 52.24902580858938
+      },
+      "city_fog|from residential|600-1800": {
+        "destination_acc": 50.16445526647006,
+        "gap_pp": 1.6075957337958173,
+        "n": 27000,
+        "source_acc": 51.77205100026587
+      },
+      "res_fog|from city street|0-20": {
+        "destination_acc": 38.33437331704715,
+        "gap_pp": 25.190251532725927,
+        "n": 936,
+        "source_acc": 63.52462484977308
+      },
+      "res_fog|from city street|120-600": {
+        "destination_acc": 39.466586307317804,
+        "gap_pp": 24.138384483066314,
+        "n": 40008,
+        "source_acc": 63.604970790384115
+      },
+      "res_fog|from city street|1800-inf": {
+        "destination_acc": 40.06650103825404,
+        "gap_pp": 24.286517532867574,
+        "n": 96,
+        "source_acc": 64.35301857112161
+      },
+      "res_fog|from city street|20-120": {
+        "destination_acc": 38.350646250108234,
+        "gap_pp": 24.41927477120933,
+        "n": 4776,
+        "source_acc": 62.769921021317565
+      },
+      "res_fog|from city street|600-1800": {
+        "destination_acc": 39.90499693451414,
+        "gap_pp": 24.05829027068303,
+        "n": 38952,
+        "source_acc": 63.963287205197176
+      },
+      "res_fog|from residential|0-20": {
+        "destination_acc": 56.469100063393604,
+        "gap_pp": -13.259744910084796,
+        "n": 696,
+        "source_acc": 43.209355153308806
+      },
+      "res_fog|from residential|120-600": {
+        "destination_acc": 61.37521230801101,
+        "gap_pp": -18.51145644539904,
+        "n": 25368,
+        "source_acc": 42.86375586261197
+      },
+      "res_fog|from residential|1800-inf": {
+        "destination_acc": 64.08504094912912,
+        "gap_pp": -21.225471993173198,
+        "n": 24,
+        "source_acc": 42.85956895595592
+      },
+      "res_fog|from residential|20-120": {
+        "destination_acc": 59.572779085514,
+        "gap_pp": -16.73968140742893,
+        "n": 11160,
+        "source_acc": 42.83309767808507
+      },
+      "res_fog|from residential|600-1800": {
+        "destination_acc": 62.34122916908412,
+        "gap_pp": -19.12016173758808,
+        "n": 27000,
+        "source_acc": 43.22106743149605
+      }
+    }
+  },
+  "direction_standardized_contrast_pp": {
+    "lust_gaps_with_most_direction_mix": 5.079441711768222,
+    "most_gaps_with_lust_direction_mix": 0.9927947933196083
+  },
+  "horizon_s": 60,
+  "lust": {
+    "age_s": {
+      "median": 341.0,
+      "share_below_120s": 0.25098780278302696,
+      "share_below_20s": 0.0328122315753307,
+      "share_below_600s": 0.7460917368149802
+    },
+    "by_age": {
+      "0-20": {
+        "city_fog": {
+          "destination_acc": 49.11915084894874,
+          "gap_pp": 3.4570802509388874,
+          "n": 4584,
+          "source_acc": 52.57623109988762
+        },
+        "contrast_pp": -5.528673291977226,
+        "res_fog": {
+          "destination_acc": 50.29796191511069,
+          "gap_pp": -2.071593041038339,
+          "n": 4584,
+          "source_acc": 48.22636887407236
+        },
+        "share": 0.0328122315753307
+      },
+      "120-600": {
+        "city_fog": {
+          "destination_acc": 50.004007334966346,
+          "gap_pp": 1.3576366708279997,
+          "n": 69168,
+          "source_acc": 51.36164400579435
+        },
+        "contrast_pp": 2.8174121912375396,
+        "res_fog": {
+          "destination_acc": 48.07682193019474,
+          "gap_pp": 4.175048862065539,
+          "n": 69168,
+          "source_acc": 52.25187079226027
+        },
+        "share": 0.4951039340319533
+      },
+      "1800-inf": {
+        "city_fog": {
+          "destination_acc": 50.947336067470026,
+          "gap_pp": 1.0416173832432518,
+          "n": 504,
+          "source_acc": 51.98895345071328
+        },
+        "contrast_pp": 4.7821741705348515,
+        "res_fog": {
+          "destination_acc": 47.940065906217676,
+          "gap_pp": 5.823791553778103,
+          "n": 504,
+          "source_acc": 53.76385745999579
+        },
+        "share": 0.0036076275554028517
+      },
+      "20-120": {
+        "city_fog": {
+          "destination_acc": 49.527753504002945,
+          "gap_pp": 3.0572398333778024,
+          "n": 30480,
+          "source_acc": 52.584993337380745
+        },
+        "contrast_pp": -4.536200456705502,
+        "res_fog": {
+          "destination_acc": 50.0620786094466,
+          "gap_pp": -1.4789606233276993,
+          "n": 30480,
+          "source_acc": 48.5831179861189
+        },
+        "share": 0.21817557120769626
+      },
+      "600-1800": {
+        "city_fog": {
+          "destination_acc": 50.24840946847092,
+          "gap_pp": 1.1821912982105733,
+          "n": 34968,
+          "source_acc": 51.430600766681486
+        },
+        "contrast_pp": 4.6152809549116895,
+        "res_fog": {
+          "destination_acc": 47.475964342263104,
+          "gap_pp": 5.797472253122263,
+          "n": 34968,
+          "source_acc": 53.27343659538536
+        },
+        "share": 0.2503006356296169
+      }
+    },
+    "by_group_direction": {
+      "city_fog|from city street": {
+        "destination_acc": 50.58393333681632,
+        "gap_pp": -1.2643361870147949,
+        "n": 66168,
+        "source_acc": 49.31959714980154
+      },
+      "city_fog|from residential": {
+        "destination_acc": 49.35230951206996,
+        "gap_pp": 4.466647309329678,
+        "n": 73536,
+        "source_acc": 53.81895682139964
+      },
+      "res_fog|from city street": {
+        "destination_acc": 40.704481899987556,
+        "gap_pp": 20.491879675094978,
+        "n": 66168,
+        "source_acc": 61.196361575082534
+      },
+      "res_fog|from residential": {
+        "destination_acc": 55.38515541613798,
+        "gap_pp": -12.45703623067885,
+        "n": 73536,
+        "source_acc": 42.928119185459124
+      }
+    },
+    "contrast_pp": 1.396275685492271,
+    "created_in_source_False": {
+      "contrast_pp": 0.6264236165079362,
+      "share": 0.4224360075588387
+    },
+    "created_in_source_True": {
+      "contrast_pp": 1.9593530910938417,
+      "share": 0.5775639924411613
+    },
+    "created_in_source_region_share": 0.5775639924411613,
+    "crossings": 279408
+  },
+  "most": {
+    "age_s": {
+      "median": 553.0,
+      "share_below_120s": 0.11789338057658239,
+      "share_below_20s": 0.010951844097278144,
+      "share_below_600s": 0.5566113705910775
+    },
+    "by_age": {
+      "0-20": {
+        "city_fog": {
+          "destination_acc": 48.28254265532962,
+          "gap_pp": 2.5103282028472735,
+          "n": 1632,
+          "source_acc": 50.7928708581769
+        },
+        "contrast_pp": 6.282130729268197,
+        "res_fog": {
+          "destination_acc": 46.06830090004785,
+          "gap_pp": 8.792458932115471,
+          "n": 1632,
+          "source_acc": 54.86075983216331
+        },
+        "share": 0.010951844097278144
+      },
+      "120-600": {
+        "city_fog": {
+          "destination_acc": 49.48517546856756,
+          "gap_pp": 0.381274834045626,
+          "n": 65376,
+          "source_acc": 49.866450302613195
+        },
+        "contrast_pp": 7.207593547189603,
+        "res_fog": {
+          "destination_acc": 47.96784096324024,
+          "gap_pp": 7.588868381235229,
+          "n": 65376,
+          "source_acc": 55.55670934447547
+        },
+        "share": 0.4387179900144951
+      },
+      "1800-inf": {
+        "city_fog": {
+          "destination_acc": 49.90778994205851,
+          "gap_pp": -0.4812649279598987,
+          "n": 120,
+          "source_acc": 49.426525014098615
+        },
+        "contrast_pp": 15.665384555619317,
+        "res_fog": {
+          "destination_acc": 44.87020902042905,
+          "gap_pp": 15.184119627659419,
+          "n": 120,
+          "source_acc": 60.054328648088465
+        },
+        "share": 0.0008052826542116283
+      },
+      "20-120": {
+        "city_fog": {
+          "destination_acc": 49.079535227533455,
+          "gap_pp": 1.852427004812251,
+          "n": 15936,
+          "source_acc": 50.931962232345704
+        },
+        "contrast_pp": -6.256818834607124,
+        "res_fog": {
+          "destination_acc": 53.21253144357763,
+          "gap_pp": -4.404391829794873,
+          "n": 15936,
+          "source_acc": 48.80813961378276
+        },
+        "share": 0.10694153647930424
+      },
+      "600-1800": {
+        "city_fog": {
+          "destination_acc": 49.852133163500184,
+          "gap_pp": 0.2554091610303336,
+          "n": 65952,
+          "source_acc": 50.10754232453052
+        },
+        "contrast_pp": 6.126113093166163,
+        "res_fog": {
+          "destination_acc": 49.09013567683264,
+          "gap_pp": 6.381522254196496,
+          "n": 65952,
+          "source_acc": 55.471657931029135
+        },
+        "share": 0.4425833467547109
+      }
+    },
+    "by_group_direction": {
+      "city_fog|from city street": {
+        "destination_acc": 49.36889744285842,
+        "gap_pp": -0.5941887520512922,
+        "n": 84768,
+        "source_acc": 48.77470869080713
+      },
+      "city_fog|from residential": {
+        "destination_acc": 49.884907502000566,
+        "gap_pp": 1.956458430723181,
+        "n": 64248,
+        "source_acc": 51.841365932723754
+      },
+      "res_fog|from city street": {
+        "destination_acc": 39.59334500744752,
+        "gap_pp": 24.12918844902847,
+        "n": 84768,
+        "source_acc": 63.72253345647599
+      },
+      "res_fog|from residential": {
+        "destination_acc": 61.41595571249116,
+        "gap_pp": -18.403623962052098,
+        "n": 64248,
+        "source_acc": 43.01233175043906
+      }
+    },
+    "contrast_pp": 5.285718748390126,
+    "created_in_source_False": {
+      "contrast_pp": -9.973402893872805,
+      "share": 0.3860525044290546
+    },
+    "created_in_source_True": {
+      "contrast_pp": 14.88071207905756,
+      "share": 0.6139474955709454
+    },
+    "created_in_source_region_share": 0.6139474955709454,
+    "crossings": 298032
+  },
+  "note": "EXPLORATORY, post hoc; not part of docs/protocols/lust_freeze.md",
+  "share_from_residential": {
+    "lust": 0.5263700395121114,
+    "most": 0.4311483330649058
+  },
+  "standardized_contrast_pp": {
+    "lust_with_most_age_mix": 2.7368894921523843,
+    "most_with_lust_age_mix": 3.9994384993559047
+  }
+}

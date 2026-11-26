@@ -1,0 +1,220 @@
+[runs] 2026-11-09 08:21:25 commit 107076a
+ok main_most_corrected cDay_rDusk 1 full_sparse 2026-11-09_08:27:58
+ok main_most_corrected cDay_rDay 1 full_sparse 2026-11-09_08:28:04
+ok main_most_corrected cDay_rNight 1 full_sparse 2026-11-09_08:28:06
+ok main_most_corrected cDusk_rDay 1 full_sparse 2026-11-09_08:28:06
+ok main_most_corrected cDay_rDusk 1 full_ideal 2026-11-09_08:28:18
+ok main_most_corrected cDay_rDay 1 full_ideal 2026-11-09_08:28:25
+ok main_most_corrected cDay_rNight 1 full_ideal 2026-11-09_08:28:25
+ok main_most_corrected cDusk_rDay 1 full_ideal 2026-11-09_08:28:25
+ok main_most_corrected cDusk_rDusk 1 full_sparse 2026-11-09_08:34:13
+ok main_most_corrected cNight_rDusk 1 full_sparse 2026-11-09_08:34:26
+ok main_most_corrected cNight_rDay 1 full_sparse 2026-11-09_08:34:34
+ok main_most_corrected cDusk_rNight 1 full_sparse 2026-11-09_08:34:35
+ok main_most_corrected cDusk_rDusk 1 full_ideal 2026-11-09_08:34:59
+ok main_most_corrected cNight_rDay 1 full_ideal 2026-11-09_08:35:11
+ok main_most_corrected cDusk_rNight 1 full_ideal 2026-11-09_08:35:11
+ok main_most_corrected cNight_rDusk 1 full_ideal 2026-11-09_08:35:12
+ok main_most_corrected cNight_rNight 1 full_sparse 2026-11-09_08:40:46
+ok main_most_traffic43_corrected cDay_rDay 1 full_sparse 2026-11-09_08:41:02
+ok main_most_traffic43_corrected cDay_rDusk 1 full_sparse 2026-11-09_08:41:04
+ok main_most_traffic43_corrected cDay_rNight 1 full_sparse 2026-11-09_08:41:07
+ok main_most_traffic43_corrected cDay_rDusk 1 full_ideal 2026-11-09_08:41:57
+ok main_most_corrected cNight_rNight 1 full_ideal 2026-11-09_08:42:03
+ok main_most_traffic43_corrected cDay_rDay 1 full_ideal 2026-11-09_08:42:04
+ok main_most_traffic43_corrected cDay_rNight 1 full_ideal 2026-11-09_08:42:10
+ok main_most_traffic43_corrected cDusk_rDay 1 full_sparse 2026-11-09_08:46:59
+ok main_most_traffic43_corrected cDusk_rDusk 1 full_sparse 2026-11-09_08:47:31
+ok main_most_traffic43_corrected cDusk_rNight 1 full_sparse 2026-11-09_08:47:39
+ok main_most_traffic43_corrected cNight_rDay 1 full_sparse 2026-11-09_08:47:42
+ok main_most_traffic43_corrected cDusk_rDusk 1 full_ideal 2026-11-09_08:48:51
+ok main_most_traffic43_corrected cDusk_rDay 1 full_ideal 2026-11-09_08:48:53
+ok main_most_traffic43_corrected cDusk_rNight 1 full_ideal 2026-11-09_08:49:00
+ok main_most_traffic43_corrected cNight_rDay 1 full_ideal 2026-11-09_08:49:04
+ok main_most_traffic43_corrected cNight_rDusk 1 full_sparse 2026-11-09_08:52:56
+ok main_most_traffic43_corrected cNight_rNight 1 full_sparse 2026-11-09_08:53:47
+ok main_most_traffic44_corrected cDay_rDusk 1 full_sparse 2026-11-09_08:54:01
+ok main_most_traffic44_corrected cDay_rDay 1 full_sparse 2026-11-09_08:54:03
+ok main_most_traffic43_corrected cNight_rDusk 1 full_ideal 2026-11-09_08:55:21
+ok main_most_traffic43_corrected cNight_rNight 1 full_ideal 2026-11-09_08:55:40
+ok main_most_traffic44_corrected cDay_rDusk 1 full_ideal 2026-11-09_08:55:46
+ok main_most_traffic44_corrected cDay_rDay 1 full_ideal 2026-11-09_08:55:46
+ok main_most_traffic44_corrected cDay_rNight 1 full_sparse 2026-11-09_08:59:18
+ok main_most_traffic44_corrected cDusk_rDay 1 full_sparse 2026-11-09_09:00:11
+ok main_most_traffic44_corrected cDusk_rDusk 1 full_sparse 2026-11-09_09:00:30
+ok main_most_traffic44_corrected cDusk_rNight 1 full_sparse 2026-11-09_09:00:37
+ok main_most_traffic44_corrected cDay_rNight 1 full_ideal 2026-11-09_09:02:13
+ok main_most_traffic44_corrected cDusk_rDay 1 full_ideal 2026-11-09_09:02:42
+ok main_most_traffic44_corrected cDusk_rNight 1 full_ideal 2026-11-09_09:02:42
+ok main_most_traffic44_corrected cDusk_rDusk 1 full_ideal 2026-11-09_09:02:42
+ok main_most_traffic44_corrected cNight_rDay 1 full_sparse 2026-11-09_09:05:39
+ok main_most_traffic44_corrected cNight_rDusk 1 full_sparse 2026-11-09_09:06:28
+ok main_most_traffic44_corrected cNight_rNight 1 full_sparse 2026-11-09_09:07:04
+ok main_most_corrected cDay_rDay 2 full_sparse 2026-11-09_09:07:14
+ok main_most_traffic44_corrected cNight_rDay 1 full_ideal 2026-11-09_09:09:01
+ok main_most_traffic44_corrected cNight_rDusk 1 full_ideal 2026-11-09_09:09:32
+ok main_most_traffic44_corrected cNight_rNight 1 full_ideal 2026-11-09_09:09:40
+ok main_most_corrected cDay_rDay 2 full_ideal 2026-11-09_09:09:45
+ok main_most_corrected cDay_rDusk 2 full_sparse 2026-11-09_09:11:47
+ok main_most_corrected cDay_rNight 2 full_sparse 2026-11-09_09:12:50
+ok main_most_corrected cDusk_rDay 2 full_sparse 2026-11-09_09:13:29
+ok main_most_corrected cDusk_rDusk 2 full_sparse 2026-11-09_09:13:34
+ok main_most_corrected cDay_rDusk 2 full_ideal 2026-11-09_09:15:30
+ok main_most_corrected cDay_rNight 2 full_ideal 2026-11-09_09:16:16
+ok main_most_corrected cDusk_rDusk 2 full_ideal 2026-11-09_09:16:28
+ok main_most_corrected cDusk_rDay 2 full_ideal 2026-11-09_09:16:29
+ok main_most_corrected cDusk_rNight 2 full_sparse 2026-11-09_09:18:11
+ok main_most_corrected cNight_rDay 2 full_sparse 2026-11-09_09:19:19
+ok main_most_corrected cNight_rDusk 2 full_sparse 2026-11-09_09:20:01
+ok main_most_corrected cNight_rNight 2 full_sparse 2026-11-09_09:20:11
+ok main_most_corrected cDusk_rNight 2 full_ideal 2026-11-09_09:22:24
+ok main_most_corrected cNight_rDay 2 full_ideal 2026-11-09_09:23:12
+ok main_most_corrected cNight_rDusk 2 full_ideal 2026-11-09_09:23:21
+ok main_most_corrected cNight_rNight 2 full_ideal 2026-11-09_09:23:29
+ok main_most_traffic43_corrected cDay_rDay 2 full_sparse 2026-11-09_09:24:27
+ok main_most_traffic43_corrected cDay_rDusk 2 full_sparse 2026-11-09_09:25:30
+ok main_most_traffic43_corrected cDay_rNight 2 full_sparse 2026-11-09_09:26:34
+ok main_most_traffic43_corrected cDusk_rDay 2 full_sparse 2026-11-09_09:26:43
+ok main_most_traffic43_corrected cDay_rDay 2 full_ideal 2026-11-09_09:29:12
+ok main_most_traffic43_corrected cDay_rDusk 2 full_ideal 2026-11-09_09:29:54
+ok main_most_traffic43_corrected cDay_rNight 2 full_ideal 2026-11-09_09:30:13
+ok main_most_traffic43_corrected cDusk_rDay 2 full_ideal 2026-11-09_09:30:26
+ok main_most_traffic43_corrected cDusk_rDusk 2 full_sparse 2026-11-09_09:30:27
+ok main_most_traffic43_corrected cDusk_rNight 2 full_sparse 2026-11-09_09:31:47
+ok main_most_traffic43_corrected cNight_rDay 2 full_sparse 2026-11-09_09:32:58
+ok main_most_traffic43_corrected cNight_rDusk 2 full_sparse 2026-11-09_09:33:01
+ok main_most_traffic43_corrected cDusk_rDusk 2 full_ideal 2026-11-09_09:35:45
+ok main_most_traffic43_corrected cDusk_rNight 2 full_ideal 2026-11-09_09:36:34
+ok main_most_traffic43_corrected cNight_rNight 2 full_sparse 2026-11-09_09:36:42
+ok main_most_traffic43_corrected cNight_rDay 2 full_ideal 2026-11-09_09:36:55
+ok main_most_traffic43_corrected cNight_rDusk 2 full_ideal 2026-11-09_09:37:01
+ok main_most_traffic44_corrected cDay_rDay 2 full_sparse 2026-11-09_09:38:09
+ok main_most_traffic44_corrected cDay_rDusk 2 full_sparse 2026-11-09_09:39:25
+ok main_most_traffic44_corrected cDay_rNight 2 full_sparse 2026-11-09_09:39:30
+ok main_most_traffic43_corrected cNight_rNight 2 full_ideal 2026-11-09_09:42:35
+ok main_most_traffic44_corrected cDusk_rDay 2 full_sparse 2026-11-09_09:42:53
+ok main_most_traffic44_corrected cDay_rDay 2 full_ideal 2026-11-09_09:43:31
+ok main_most_traffic44_corrected cDay_rDusk 2 full_ideal 2026-11-09_09:43:43
+ok main_most_traffic44_corrected cDay_rNight 2 full_ideal 2026-11-09_09:43:58
+ok main_most_traffic44_corrected cDusk_rDusk 2 full_sparse 2026-11-09_09:44:20
+ok main_most_traffic44_corrected cDusk_rNight 2 full_sparse 2026-11-09_09:45:58
+ok main_most_traffic44_corrected cNight_rDay 2 full_sparse 2026-11-09_09:46:00
+ok main_most_traffic44_corrected cNight_rDusk 2 full_sparse 2026-11-09_09:50:40
+ok main_most_traffic44_corrected cDusk_rDay 2 full_ideal 2026-11-09_09:51:59
+ok main_most_traffic44_corrected cDusk_rDusk 2 full_ideal 2026-11-09_09:54:01
+ok main_most_traffic44_corrected cDusk_rNight 2 full_ideal 2026-11-09_09:54:49
+ok main_most_traffic44_corrected cNight_rNight 2 full_sparse 2026-11-09_09:54:56
+ok main_most_traffic44_corrected cNight_rDay 2 full_ideal 2026-11-09_09:55:21
+ok main_most_corrected cDay_rDusk 3 full_sparse 2026-11-09_09:57:16
+ok main_most_corrected cDay_rDay 3 full_sparse 2026-11-09_09:57:20
+ok main_most_corrected cDay_rNight 3 full_sparse 2026-11-09_09:59:42
+ok main_most_traffic44_corrected cNight_rDusk 2 full_ideal 2026-11-09_10:00:46
+ok main_most_corrected cDusk_rDay 3 full_sparse 2026-11-09_10:01:50
+ok main_most_traffic44_corrected cNight_rNight 2 full_ideal 2026-11-09_10:01:54
+ok main_most_corrected cDay_rDay 3 full_ideal 2026-11-09_10:02:29
+ok main_most_corrected cDay_rDusk 3 full_ideal 2026-11-09_10:02:33
+ok main_most_corrected cDusk_rDusk 3 full_sparse 2026-11-09_10:03:42
+ok main_most_corrected cDusk_rNight 3 full_sparse 2026-11-09_10:03:51
+ok main_most_corrected cNight_rDay 3 full_sparse 2026-11-09_10:06:05
+ok main_most_corrected cNight_rDusk 3 full_sparse 2026-11-09_10:08:01
+ok main_most_corrected cNight_rNight 3 full_sparse 2026-11-09_10:10:14
+ok main_most_traffic43_corrected cDay_rDay 3 full_sparse 2026-11-09_10:10:19
+ok main_most_traffic43_corrected cDay_rDusk 3 full_sparse 2026-11-09_10:12:18
+ok main_most_traffic43_corrected cDay_rNight 3 full_sparse 2026-11-09_10:14:20
+ok main_most_traffic43_corrected cDusk_rDusk 3 full_sparse 2026-11-09_10:16:39
+ok main_most_traffic43_corrected cDusk_rDay 3 full_sparse 2026-11-09_10:16:41
+ok main_most_traffic43_corrected cDusk_rNight 3 full_sparse 2026-11-09_10:18:41
+ok main_most_traffic43_corrected cNight_rDay 3 full_sparse 2026-11-09_10:20:46
+ok main_most_corrected cDay_rNight 3 full_ideal 2026-11-09_10:23:01
+ok main_most_traffic43_corrected cNight_rDusk 3 full_sparse 2026-11-09_10:23:04
+ok main_most_traffic43_corrected cNight_rNight 3 full_sparse 2026-11-09_10:23:08
+ok main_most_traffic44_corrected cDay_rDay 3 full_sparse 2026-11-09_10:25:02
+ok main_most_traffic44_corrected cDay_rDusk 3 full_sparse 2026-11-09_10:26:55
+ok main_most_corrected cDusk_rDay 3 full_ideal 2026-11-09_10:26:57
+ok main_most_corrected cDusk_rDusk 3 full_ideal 2026-11-09_10:29:17
+ok main_most_traffic44_corrected cDay_rNight 3 full_sparse 2026-11-09_10:29:32
+ok main_most_traffic44_corrected cDusk_rDay 3 full_sparse 2026-11-09_10:29:34
+ok main_most_corrected cDusk_rNight 3 full_ideal 2026-11-09_10:30:23
+ok main_most_traffic44_corrected cDusk_rDusk 3 full_sparse 2026-11-09_10:31:15
+ok main_most_traffic44_corrected cDusk_rNight 3 full_sparse 2026-11-09_10:33:06
+ok main_most_traffic44_corrected cNight_rDusk 3 full_sparse 2026-11-09_10:35:32
+ok main_most_traffic44_corrected cNight_rDay 3 full_sparse 2026-11-09_10:35:33
+ok main_most_traffic44_corrected cNight_rNight 3 full_sparse 2026-11-09_10:36:03
+ok main_most_corrected cNight_rDay 3 full_ideal 2026-11-09_10:36:28
+ok main_most_corrected cNight_rDusk 3 full_ideal 2026-11-09_10:37:28
+ok main_most_corrected cNight_rNight 3 full_ideal 2026-11-09_10:38:07
+ok main_most_traffic43_corrected cDay_rDay 3 full_ideal 2026-11-09_10:38:15
+ok main_most_traffic43_corrected cDay_rDusk 3 full_ideal 2026-11-09_10:43:00
+ok main_most_traffic43_corrected cDay_rNight 3 full_ideal 2026-11-09_10:44:09
+ok main_most_traffic43_corrected cDusk_rDay 3 full_ideal 2026-11-09_10:44:47
+ok main_most_traffic43_corrected cDusk_rDusk 3 full_ideal 2026-11-09_10:44:52
+ok main_most_traffic43_corrected cDusk_rNight 3 full_ideal 2026-11-09_10:49:49
+ok main_most_traffic43_corrected cNight_rDay 3 full_ideal 2026-11-09_10:51:03
+ok main_most_traffic43_corrected cNight_rDusk 3 full_ideal 2026-11-09_10:51:32
+ok main_most_traffic43_corrected cNight_rNight 3 full_ideal 2026-11-09_10:51:44
+ok main_most_traffic44_corrected cDay_rDay 3 full_ideal 2026-11-09_10:56:41
+ok main_most_traffic44_corrected cDay_rDusk 3 full_ideal 2026-11-09_10:57:50
+ok main_most_traffic44_corrected cDay_rNight 3 full_ideal 2026-11-09_10:58:29
+ok main_most_traffic44_corrected cDusk_rDay 3 full_ideal 2026-11-09_10:58:41
+ok main_most_traffic44_corrected cDusk_rDusk 3 full_ideal 2026-11-09_11:03:19
+ok main_most_traffic44_corrected cDusk_rNight 3 full_ideal 2026-11-09_11:04:36
+ok main_most_traffic44_corrected cNight_rDay 3 full_ideal 2026-11-09_11:05:10
+ok main_most_traffic44_corrected cNight_rDusk 3 full_ideal 2026-11-09_11:05:13
+ok main_most_traffic44_corrected cNight_rNight 3 full_ideal 2026-11-09_11:06:42
+[analysis] 2026-11-09 11:06:42
+{
+ "nominal": {
+  "effect": 3.6816620520013132,
+  "ci": [
+   0.9100559229874292,
+   6.453268181015197
+  ],
+  "p": 0.017458579041563133,
+  "decision": "supported",
+  "mean_gap": 1.8830165377856858,
+  "vs_nominal": null,
+  "benefit_dest60": 2.959528600080799,
+  "up": 0.9382978849915864,
+  "down": 0.9451930860435217
+ },
+ "ideal": {
+  "effect": 3.675057439075379,
+  "ci": [
+   0.9062773819191197,
+   6.443837496231638
+  ],
+  "p": 0.01751382759730563,
+  "decision": "supported",
+  "mean_gap": 1.8846848327351386,
+  "vs_nominal": 0.0016682949494532544,
+  "benefit_dest60": 2.9417890015643513,
+  "up": 1.0,
+  "down": 1.0
+ },
+ "sparse": {
+  "effect": 3.8439229332279514,
+  "ci": [
+   1.0200010219515288,
+   6.6678448445043745
+  ],
+  "p": 0.01579224360542999,
+  "decision": "supported",
+  "mean_gap": 1.9695062804609615,
+  "vs_nominal": 0.08648974267527638,
+  "benefit_dest60": 2.9622496033491377,
+  "up": 0.5099863835556163,
+  "down": 0.5183622208466263
+ },
+ "reading": {
+  "ideal": {
+   "changes_severity": false,
+   "changes_verdict": false
+  },
+  "sparse": {
+   "changes_severity": false,
+   "changes_verdict": false
+  }
+ }
+}
+ABLATION ANALYSIS DONE
+ABLATION END 2026-11-09 11:08:40

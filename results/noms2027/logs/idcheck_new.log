@@ -1,0 +1,19 @@
+{
+ "rounds": 720,
+ "crossings": 2110,
+ "evaluated": 2104,
+ "log": {
+  "uploads_ok": 52856,
+  "uploads_failed": 3464,
+  "downloads_ok": 53239,
+  "downloads_failed": 3023,
+  "zero_participant_aggregations": 0,
+  "trained_vehicle_rounds": 56320,
+  "parked_vehicle_rounds": 331564
+ },
+ "server_versions": {
+  "city street": 720,
+  "residential": 720
+ },
+ "wall_clock_s": 549.5
+}

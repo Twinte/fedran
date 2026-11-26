@@ -1,80 +1,96 @@
-# Regional distribution shift in mobile federated learning
+# VEDRA: vehicular drift assessment for federated learning
 
-Research question: **How does crossing into a region with a different data distribution affect a vehicle's adaptation and retention, and how does regional collaboration change that experience?**
+Code, frozen analysis plans, input hashes, analysis outputs and run logs for
 
-Start with the [research record](docs/RESEARCH.md) for the full argument, evidence, limitations and next steps. The [latest diagnostic findings](docs/results/diagnostic.md) contain the detailed result interpretation.
+> J. Sousa, D. Rosário, E. Cerqueira, *Directional Accuracy Gaps at Region Crossings:
+> Implications for Managing Vehicular Federated Learning*, submitted to IEEE/IFIP NOMS 2027.
 
-## Current status
+The submitted version corresponds to the tag **`noms2027-submission`**.
 
-| Completed campaign | Scope | Results |
-|---|---|---|
-| Pilot | 48 treatment branches | [Pilot findings](docs/results/pilot.md) |
-| Robustness | 186 treatment branches | [Robustness findings](docs/results/robustness.md) |
-| Regional-incorporation diagnostic | 105 vehicle trajectories and 21 shared resident streams | [Diagnostic findings](docs/results/diagnostic.md) |
+VEDRA replays vehicular federated learning (VFL) over city-scale SUMO traffic, calibrated
+vehicle-to-infrastructure transfers and regional driving data. Learning does not change how vehicles
+drive or how the channel behaves, so mobility, connectivity and data pools are computed once, and
+federated learning is replayed over them for every assignment of data domains to regions. Every region
+crossing is evaluated with the model the vehicle carries (arrival gap), against a paired control in
+which both regions draw from the same domain.
 
-The diagnostic passed 9,408 artifact checks. Its main findings are:
+## Repository map
 
-- At round 30, full incorporation adds source-retention loss under strong noise, but improves both retention and destination accuracy relative to local adaptation under strong blur.
-- Under strong blur, the additional retention effect changes from harmful early to beneficial later.
-- Small repeated mixing can postpone harm without improving the final trade-off.
-
-The earlier campaigns are exploratory CIFAR-10 findings. Prediction development (440 trajectories) and independent evaluation (480 trajectories) are now complete. In evaluation, regional-model features reduce round-30 retention-cost prediction error by **0.465 pp**, with a **95% interval of 0.237–0.694 pp**. This supports a positive benefit, but fails the declared requirement that the interval's lower bound exceed 0.5 pp. The development pattern of declining benefit with horizon did not reproduce. See the [independent evaluation findings](docs/results/prediction_evaluation.md).
-
-**The main vehicular experiment remains pending.** A [bounded integration fixture](docs/guides/vehicular.md) now reproduces a Manhattan SUMO trace and connects region visits, simulated contacts, CIFAR observations, transfer deadlines and regional learning. It is an engineering check, not the required main experiment. BDD100K images and Supervisely annotations were acquired and audited on 2026-09-29; annotation conversion, packet-level validation and the frozen main campaign remain open. See the [scope and completion boundary](docs/RESEARCH.md#author-confirmed-scope-and-completion-boundary--2026-09-25).
-
-## Find the right document
-
-| Purpose | Location |
+| Path | Content |
 |---|---|
-| Full research record and next research decisions | [docs/RESEARCH.md](docs/RESEARCH.md) |
-| Build the required vehicular framework | [Framework implementation plan](docs/protocols/vehicular_framework.md) |
-| Run the bounded vehicular fixture | [Vehicular run guide](docs/guides/vehicular.md) |
-| Completed prediction study protocol | [Prediction protocol](docs/protocols/prediction.md) |
-| Run the prediction study | [Prediction run guide](docs/guides/prediction.md) |
-| Experiment designs | [docs/protocols/](docs/protocols/) |
-| Independent prediction evaluation | [Evaluation findings](docs/results/prediction_evaluation.md) |
-| Findings and interpretation | [docs/results/](docs/results/) |
-| Run, resume and analyze the diagnostic | [docs/guides/diagnostic.md](docs/guides/diagnostic.md) |
-| Canonical run folders, reports and figures | [docs/ARTIFACTS.md](docs/ARTIFACTS.md) |
-| Original, superseded research outline | [docs/archive/](docs/archive/) |
-| Record of document moves and preserved file hashes | [docs/organization_manifest.json](docs/organization_manifest.json) |
+| `vehicular/` | VEDRA: mobility (`most.py`, `mobility.py`), connectivity (`connectivity.py`, `linklevel.py`), data pools (`bdd*.py`, `crops.py`, `shift*.py`), distances (`domains.py`), the federated replay (`main_run.py`) and the frozen analyses (`corrected_analysis.py`, `shift_analysis.py`, `lust_analysis.py`, `connectivity_ablation.py`) |
+| `configs/vehicular/` | Campaign configurations and the SHA-256 manifests of all frozen inputs (`*_FROZEN_SHA256`) |
+| `docs/protocols/` | Frozen analysis plans, each committed before the runs it governs |
+| `docs/guides/vehicular_main.md` | Pipeline and commands to build the inputs (traffic, BDD100K pools, distances) |
+| `results/noms2027/` | Analysis outputs used in the paper, figure scripts and campaign-level run logs |
+| `docker/veins/` | Veins 5.3.1 image used to calibrate the link abstraction |
+| `tests/` | Unit tests |
+| `docs/RESEARCH.md`, `docs/README_previous.md` | Earlier research record (CIFAR-10 pilots, prediction study), kept for history |
 
-## Folder layout
+## Frozen plans behind the paper
 
-```text
-fedran/
-├── README.md                  # Start here
-├── docs/
-│   ├── RESEARCH.md            # Main research record
-│   ├── ARTIFACTS.md           # Index of completed runs
-│   ├── protocols/             # Pilot, robustness, diagnostic designs
-│   ├── results/               # Findings for each campaign
-│   ├── guides/                # Run and analysis instructions
-│   └── archive/               # Superseded notes, preserved verbatim
-├── pilot/                     # Pilot implementation
-├── robustness/                # Robustness implementation
-├── diagnostic/                # Fixed-broadcast implementation
-├── prediction/                # Arrival features, grouped prediction and frozen evaluation
-├── vehicular/                 # Trace, contacts, observations and learning fixture
-├── configs/vehicular/         # Vehicular fixture configuration
-├── tests/
-├── artifacts/                 # Saved runs, checkpoints and generated reports
-├── *_config.json              # Existing executable configurations
-├── review_*.py                # Reproducible post-run reviews
-└── requirements-pilot.txt
-```
+| Campaign | Plan | Input hashes | Committed before the runs | Analysis code | Output (`results/noms2027/`) |
+|---|---|---|---|---|---|
+| BDD100K, Monaco (final setup) | `docs/protocols/vedra_corrected_freeze.md` | `CORRECTED_FROZEN_SHA256` | `43aa145` | `vehicular/corrected_analysis.py` | `corrected_analysis.json` |
+| SHIFT, Monaco | `docs/protocols/shift_freeze.md` | `SHIFT_FROZEN_SHA256` | `f7d2758` | `vehicular/shift_analysis.py` | `shift_analysis.json` |
+| BDD100K and SHIFT, Luxembourg (second city, with declared predictions P1–P4) | `docs/protocols/lust_freeze.md` | `LUST_FROZEN_SHA256` | `11c0394` | `corrected_analysis.py`, `shift_analysis.py`, `lust_analysis.py` | `lust_corrected_analysis.json`, `shift_lust_analysis.json`, `lust_comparison.json` |
+| Connectivity ablation (post hoc, exploratory) | `docs/protocols/connectivity_ablation.md` | — | `107076a` | `vehicular/connectivity_ablation.py` | `connectivity_ablation.json` |
 
-Executable configurations and review scripts stay at the project root because existing commands, tests and run provenance use those paths. Research documents live under `docs/`. Generated outputs stay under `artifacts/`; smoke runs are indexed separately from research evidence.
+Earlier campaigns (main campaign, weather/highway extension, shared-initialization replication,
+mitigation studies) have their own plans in `docs/protocols/` and are described in the paper's
+companion work; their setups were superseded by the final setup above.
 
-## Reproduce the latest analysis
+Analyses added after the frozen verdicts are labeled exploratory in the paper; their outputs are
+`analytic_checks.json` (class-conditional distances), `lust_direction_age.json` (crossing-direction
+mix), `p1_review_checks.json` (leave-one-assignment-out and class-conditional refits) and
+`predictability_checks.json` (cross-city transfer checks).
 
-Run from the project root:
+## Where each result comes from
 
-```bash
-cd /home/john/Downloads/NextConference/fedran
-conda activate fl_torch
-python -m diagnostic.analyze artifacts/diagnostic/f518464b2500
-python review_diagnostic.py artifacts/diagnostic/f518464b2500
-```
+| Paper element | Source in `results/noms2027/` |
+|---|---|
+| Table II (frozen tests) | `primary` of `corrected_analysis.json`, `lust_corrected_analysis.json`, `shift_analysis.json`, `shift_lust_analysis.json` |
+| Table III (held-out prediction) | `secondary.leave_one_domain_out` of `shift_analysis.json` and `shift_lust_analysis.json` |
+| Fig. 3(a) | `primary.assignment_values_pp` and `metadata` of `corrected_analysis.json`, `lust_corrected_analysis.json` |
+| Fig. 3(b), Fig. 4, direction costs | `secondary.from_city_street` / `from_residential` of `shift_analysis.json`, `shift_lust_analysis.json`; distances in `metadata.json` (SHIFT assignments) |
+| Fig. 3(c), fog contrast | `lust_direction_age.json` |
+| Collaboration gain (P4) | `lust_comparison.json` |
+| Connectivity paragraph | `connectivity_ablation.json` |
+| Appendix B (robustness) | `p1_review_checks.json`; leave-one-domain-out slopes computed from the frozen assignment values |
 
-These commands analyze saved results without training. For training, preflight and resume commands, use the [diagnostic run guide](docs/guides/diagnostic.md).
+Figure scripts: `results/noms2027/figures/fig_p1_v3.py` (Fig. 3; run
+`python fig_p1_v3.py <out_dir> <results/noms2027>`) and the exploratory check scripts next to it.
+The Monaco scenario map is produced by `vehicular/paper_figures.py`.
+
+## Data and scenarios (not redistributed)
+
+- **BDD100K** (real driving images): obtain it under its own license from the BDD100K website; the
+  Supervisely export was used. Pools are built with the commands in `docs/guides/vehicular_main.md`.
+- **SHIFT** (synthetic): the official download server was offline during this work; a public mirror
+  was used. Pools are built with `vehicular/shift_pools.py`; `results/noms2027/shift_pools_manifest.json`
+  lists the SHA-256 of every pool, so a rebuilt pool can be checked against ours.
+- **Traffic**: Monaco SUMO Traffic (MoST) and Luxembourg SUMO Traffic (LuST), run in SUMO 1.14.0;
+  the exact scenario commits and settings are recorded in the configurations.
+
+## Reproducing a campaign
+
+1. Install the environment in `requirements-vehicular.txt` (Python, PyTorch with CUDA) and SUMO 1.14.0.
+2. Build the inputs as in `docs/guides/vehicular_main.md` (traffic, contacts, pools, distances).
+3. Check the inputs against the frozen manifest, e.g. `sha256sum -c configs/vehicular/LUST_FROZEN_SHA256`.
+4. Run each simulation with
+   `python -m vehicular.main_run --config configs/vehicular/<config>.json --assignment <name> --seed <1|2|3> --configuration <full_nominal|unchanged_full_nominal|local>`.
+   `scratch/lust_campaign.sh` shows the full loop used for the second city.
+5. Run the frozen analysis named in the plan, e.g.
+   `python -m vehicular.shift_analysis analyze --configs <configs> --protocol docs/protocols/lust_freeze.md --out <out.json>`.
+
+A simulation takes about 6 minutes on one GPU (NVIDIA RTX PRO 6000).
+
+## Run logs
+
+`results/noms2027/logs/` contains the campaign-level logs (one line per simulation, `ok` or `FAILED`,
+with time stamps) and the identity checks showing that the scenario-generic code reproduces the
+Monaco inputs, a replay block and the frozen Monaco analyses bit for bit.
+
+## License
+
+Code: MIT (see `LICENSE`). BDD100K, SHIFT, MoST and LuST keep their own licenses.

@@ -1,0 +1,24 @@
+{
+ "cohort": {
+  "eligible": 12217,
+  "rule": "in-window presence >= 300.0 s; keyed-hash order; cap 1000",
+  "crossings_in_cohort": 2169
+ },
+ "cohort_size": 1000,
+ "deployments": {
+  "nominal": {
+   "spacing_m": 300,
+   "rsus": 282,
+   "intervals": 2954061,
+   "covered_vehicle_seconds": 2954061,
+   "output_sha256": "555e92df2cf9564efaca5dcb6b708c3b27c48da777697e7bba627ede9f0f75f3"
+  },
+  "sparse": {
+   "spacing_m": 600,
+   "rsus": 93,
+   "intervals": 1250206,
+   "covered_vehicle_seconds": 1250206,
+   "output_sha256": "8be9d7adf095ef61ed51e71a58418eca0425df42af1b4957462f806c3bea61d6"
+  }
+ }
+}

@@ -1,0 +1,297 @@
+{
+  "declared_reading": {
+    "ideal": {
+      "changes_severity": false,
+      "changes_verdict": false
+    },
+    "sparse": {
+      "changes_severity": false,
+      "changes_verdict": false
+    }
+  },
+  "exploratory": true,
+  "links": {
+    "ideal": {
+      "collaboration_benefit_absolute": {
+        "dest_120": {
+          "assignments_positive": 9,
+          "ci95_assignments": [
+            1.6381049791207236,
+            3.676141221957561
+          ],
+          "full_nominal": 71.04795290731825,
+          "local": 68.39082980677911,
+          "mean_diff": 2.6571231005391422
+        },
+        "dest_60": {
+          "assignments_positive": 9,
+          "ci95_assignments": [
+            1.8130560450852309,
+            4.0705219580434715
+          ],
+          "full_nominal": 71.15654665967146,
+          "local": 68.21475765810712,
+          "mean_diff": 2.9417890015643513
+        },
+        "dest_arrival": {
+          "assignments_positive": 9,
+          "ci95_assignments": [
+            1.6413823266757848,
+            3.345540314137875
+          ],
+          "full_nominal": 70.32662869518843,
+          "local": 67.8331673747816,
+          "mean_diff": 2.49346132040683
+        },
+        "source_before": {
+          "assignments_positive": 9,
+          "ci95_assignments": [
+            1.386098508965885,
+            3.0475265918221606
+          ],
+          "full_nominal": 72.21131352792356,
+          "local": 69.99450097752957,
+          "mean_diff": 2.216812550394023
+        }
+      },
+      "configuration": "full_ideal",
+      "download_completion": 1.0,
+      "local_vehicles": {
+        "decision": "supported",
+        "p": 0.015942458990854745,
+        "pp_over_span": 4.141852838178331
+      },
+      "mean_arrival_gap_pp": 1.8846848327351386,
+      "primary": {
+        "assignment_values_pp": {
+          "cDay_rDay": 0.4363681515741457,
+          "cDay_rDusk": 1.5842454678613394,
+          "cDay_rNight": 4.291804496916637,
+          "cDusk_rDay": 0.76874011960901,
+          "cDusk_rDusk": 0.8340471598747565,
+          "cDusk_rNight": 0.5110845969237876,
+          "cNight_rDay": 4.080692680859254,
+          "cNight_rDusk": 4.3499662990418315,
+          "cNight_rNight": 0.10521452195548903
+        },
+        "ci95_pp_over_span": [
+          0.9062773819191197,
+          6.443837496231638
+        ],
+        "decision": "supported",
+        "p": 0.01751382759730563,
+        "pp_over_span": 3.675057439075379
+      },
+      "transfers_per_run": {
+        "downloads_failed": 0.0,
+        "downloads_ok": 56002.666666666664,
+        "uploads_failed": 0.0,
+        "uploads_ok": 56059.666666666664
+      },
+      "upload_completion": 1.0,
+      "vs_nominal": {
+        "ci95_assignments": [
+          -0.014564556467197167,
+          0.017901146366103675
+        ],
+        "mean_change_pp": 0.0016682949494532544,
+        "per_assignment": {
+          "cDay_rDay": 0.030076037198819128,
+          "cDay_rDusk": 0.010676374745617112,
+          "cDay_rNight": 0.00820431376086983,
+          "cDusk_rDay": -0.03650101469451761,
+          "cDusk_rDusk": 0.0171325324122501,
+          "cDusk_rNight": 0.00858684875135629,
+          "cNight_rDay": 0.009961934293349906,
+          "cNight_rDusk": -0.02549509586694043,
+          "cNight_rNight": -0.007627276055725038
+        }
+      }
+    },
+    "nominal": {
+      "collaboration_benefit_absolute": {
+        "dest_120": {
+          "assignments_positive": 9,
+          "ci95_assignments": [
+            1.6492025982551433,
+            3.687495325431745
+          ],
+          "full_nominal": 71.05917876862256,
+          "local": 68.39082980677911,
+          "mean_diff": 2.668348961843444
+        },
+        "dest_60": {
+          "assignments_positive": 9,
+          "ci95_assignments": [
+            1.82750315725284,
+            4.091554042908758
+          ],
+          "full_nominal": 71.17428625818793,
+          "local": 68.21475765810712,
+          "mean_diff": 2.959528600080799
+        },
+        "dest_arrival": {
+          "assignments_positive": 9,
+          "ci95_assignments": [
+            1.6495465790053845,
+            3.3688797840859963
+          ],
+          "full_nominal": 70.34238055632729,
+          "local": 67.8331673747816,
+          "mean_diff": 2.5092131815456904
+        },
+        "source_before": {
+          "assignments_positive": 9,
+          "ci95_assignments": [
+            1.399460136321371,
+            3.0623320968454792
+          ],
+          "full_nominal": 72.22539709411298,
+          "local": 69.99450097752957,
+          "mean_diff": 2.230896116583425
+        }
+      },
+      "configuration": "full_nominal",
+      "download_completion": 0.9451930860435217,
+      "local_vehicles": {
+        "decision": "supported",
+        "p": 0.015942458990854745,
+        "pp_over_span": 4.141852838178331
+      },
+      "mean_arrival_gap_pp": 1.8830165377856858,
+      "primary": {
+        "assignment_values_pp": {
+          "cDay_rDay": 0.4062921143753266,
+          "cDay_rDusk": 1.5735690931157222,
+          "cDay_rNight": 4.283600183155767,
+          "cDusk_rDay": 0.8052411343035276,
+          "cDusk_rDusk": 0.8169146274625064,
+          "cDusk_rNight": 0.5024977481724313,
+          "cNight_rDay": 4.070730746565904,
+          "cNight_rDusk": 4.375461394908772,
+          "cNight_rNight": 0.11284179801121406
+        },
+        "ci95_pp_over_span": [
+          0.9100559229874292,
+          6.453268181015197
+        ],
+        "decision": "supported",
+        "p": 0.017458579041563133,
+        "pp_over_span": 3.6816620520013132
+      },
+      "transfers_per_run": {
+        "downloads_failed": 3069.3333333333335,
+        "downloads_ok": 52933.333333333336,
+        "uploads_failed": 3459.0,
+        "uploads_ok": 52600.666666666664
+      },
+      "upload_completion": 0.9382978849915864,
+      "vs_nominal": null
+    },
+    "sparse": {
+      "collaboration_benefit_absolute": {
+        "dest_120": {
+          "assignments_positive": 9,
+          "ci95_assignments": [
+            1.6591518449702145,
+            3.7282165503653832
+          ],
+          "full_nominal": 71.08451400444689,
+          "local": 68.39082980677911,
+          "mean_diff": 2.6936841976677988
+        },
+        "dest_60": {
+          "assignments_positive": 9,
+          "ci95_assignments": [
+            1.8294998481244413,
+            4.094999358573834
+          ],
+          "full_nominal": 71.17700726145625,
+          "local": 68.21475765810712,
+          "mean_diff": 2.9622496033491377
+        },
+        "dest_arrival": {
+          "assignments_positive": 9,
+          "ci95_assignments": [
+            1.5616180952175926,
+            3.237726859526282
+          ],
+          "full_nominal": 70.23283985215353,
+          "local": 67.8331673747816,
+          "mean_diff": 2.3996724773719373
+        },
+        "source_before": {
+          "assignments_positive": 9,
+          "ci95_assignments": [
+            1.3889588115393856,
+            3.026731498630454
+          ],
+          "full_nominal": 72.20234613261448,
+          "local": 69.99450097752957,
+          "mean_diff": 2.20784515508492
+        }
+      },
+      "configuration": "full_sparse",
+      "download_completion": 0.5183622208466263,
+      "local_vehicles": {
+        "decision": "supported",
+        "p": 0.015942458990854745,
+        "pp_over_span": 4.141852838178331
+      },
+      "mean_arrival_gap_pp": 1.9695062804609615,
+      "primary": {
+        "assignment_values_pp": {
+          "cDay_rDay": 0.5133371922257621,
+          "cDay_rDusk": 1.6028405891298572,
+          "cDay_rNight": 4.456448037838751,
+          "cDusk_rDay": 0.819121249130097,
+          "cDusk_rDusk": 0.874974893550312,
+          "cDusk_rNight": 0.6376949207784215,
+          "cNight_rDay": 4.2767517755093305,
+          "cNight_rDusk": 4.487399690348034,
+          "cNight_rNight": 0.05698817563809408
+        },
+        "ci95_pp_over_span": [
+          1.0200010219515288,
+          6.6678448445043745
+        ],
+        "decision": "supported",
+        "p": 0.01579224360542999,
+        "pp_over_span": 3.8439229332279514
+      },
+      "transfers_per_run": {
+        "downloads_failed": 26973.0,
+        "downloads_ok": 29029.666666666668,
+        "uploads_failed": 27470.0,
+        "uploads_ok": 28589.666666666668
+      },
+      "upload_completion": 0.5099863835556163,
+      "vs_nominal": {
+        "ci95_assignments": [
+          0.02286883708127377,
+          0.150110648269279
+        ],
+        "mean_change_pp": 0.08648974267527638,
+        "per_assignment": {
+          "cDay_rDay": 0.10704507785043554,
+          "cDay_rDusk": 0.029271496014134923,
+          "cDay_rNight": 0.17284785468298391,
+          "cDusk_rDay": 0.013880114826569367,
+          "cDusk_rDusk": 0.05806026608780557,
+          "cDusk_rNight": 0.13519717260599018,
+          "cNight_rDay": 0.2060210289434261,
+          "cNight_rDusk": 0.11193829543926181,
+          "cNight_rNight": -0.055853622373119985
+        }
+      }
+    }
+  },
+  "protocol": "docs/protocols/connectivity_ablation.md",
+  "supported_classes": [
+    0,
+    2,
+    3,
+    8,
+    9
+  ]
+}

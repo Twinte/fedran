@@ -16,7 +16,6 @@ Last updated: 2026-10-03 (session with Claude). Keep this file current; it is th
 | Conda env | `fedran` (Python 3.13, torch 2.14.1+cu130) — `~/miniconda3/envs/fedran/bin/python` |
 | Original archive | `~/fedran.zip` (16.5 GB; can be deleted once the author confirms) |
 | Older code | `~/ResearchFL/fedmob` (κ-era framework, GitHub Twinte/fedmob), `~/ResearchFL/Similaridade` |
-| Access | from the Windows PC via WSL: `SSH_AUTH_SOCK=~/.ssh/agent.sock ssh galactus` (agent: `eval $(ssh-agent -a ~/.ssh/agent.sock) && ssh-add ~/.ssh/id_ed25519_unicamp` after a WSL restart) |
 | Shared server etiquette | other users (e.g. GPU 0 in use by a colleague); CPU jobs at low priority, ≤16 cores; CPU-only tools set `CUDA_VISIBLE_DEVICES=""` |
 
 ## 3. Author decisions (2026-10-02)
@@ -112,8 +111,6 @@ Findings so far (calibration data, not blinded):
 
 ## 8. Remote helpers (Windows scratchpad, recreate if lost)
 
-- `gxf.sh FILE` — runs a local bash file on galactus in `~/ResearchFL/fedran` (sets `$PY`).
-- `sync_to_galactus.sh PATH...` — tar-copies files from the local mirror `scratchpad/fedran_src` into the repo.
 - PowerShell → WSL loses quotes: always put remote commands in a file.
 
 ## 5.3 Main campaign result (2026-10-05)

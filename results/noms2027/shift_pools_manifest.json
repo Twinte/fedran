@@ -1,0 +1,830 @@
+{
+  "bank_sha256": "c4d51357d1f35fa88f6a39e39a872196efbc21ce3b8d4e2a92ed023f848af497",
+  "index_sha256": "34fa04455809ea8e43fbe69d05442c8a60e248081aff6d43d525a79a87882457",
+  "pools": {
+    "s_built_fair_test": {
+      "class_counts": {
+        "bicycle": 82,
+        "bus": 84,
+        "car": 1083,
+        "motorcycle": 134,
+        "pedestrian": 1396,
+        "truck": 221
+      },
+      "crops": 3000,
+      "file": "s_built_fair_test.npz",
+      "sequences": 79,
+      "sha256": "940a49be071dbfdf8ff8e287d4de9437d587d50f27da07fd15b59ee32fb6dc6d",
+      "towns": {
+        "02": 965,
+        "03": 446,
+        "05": 449,
+        "10HD": 1140
+      },
+      "tracks": 1492
+    },
+    "s_built_fair_train": {
+      "class_counts": {
+        "bicycle": 682,
+        "bus": 648,
+        "car": 6951,
+        "motorcycle": 926,
+        "pedestrian": 9515,
+        "truck": 1250
+      },
+      "crops": 19972,
+      "file": "s_built_fair_train.npz",
+      "sequences": 245,
+      "sha256": "d76a50b306991d6770aea865f7e93876f4e63ec0d479caca2a10f3aeea02e42b",
+      "towns": {
+        "02": 6589,
+        "03": 4146,
+        "05": 3098,
+        "10HD": 6139
+      },
+      "tracks": 7164
+    },
+    "s_built_fair_val": {
+      "class_counts": {
+        "bicycle": 93,
+        "bus": 90,
+        "car": 983,
+        "motorcycle": 125,
+        "pedestrian": 1463,
+        "truck": 246
+      },
+      "crops": 3000,
+      "file": "s_built_fair_val.npz",
+      "sequences": 69,
+      "sha256": "426fab0ed74d7f75dcad24a4b5366a00a357b40c41f52865dc9c9b24c3a61421",
+      "towns": {
+        "02": 781,
+        "03": 573,
+        "05": 534,
+        "10HD": 1112
+      },
+      "tracks": 1482
+    },
+    "s_built_fog_test": {
+      "class_counts": {
+        "bicycle": 45,
+        "bus": 63,
+        "car": 691,
+        "motorcycle": 63,
+        "pedestrian": 1072,
+        "truck": 110
+      },
+      "crops": 2044,
+      "file": "s_built_fog_test.npz",
+      "sequences": 23,
+      "sha256": "cdb3b72d6845523d3b20243980362adb7d2f21f8256405842d28f7657ae9f15d",
+      "towns": {
+        "02": 737,
+        "03": 348,
+        "05": 280,
+        "10HD": 679
+      },
+      "tracks": 729
+    },
+    "s_built_fog_train": {
+      "class_counts": {
+        "bicycle": 99,
+        "bus": 84,
+        "car": 1061,
+        "motorcycle": 134,
+        "pedestrian": 1782,
+        "truck": 241
+      },
+      "crops": 3401,
+      "file": "s_built_fog_train.npz",
+      "sequences": 37,
+      "sha256": "85ba03fc320cc2ec0a998cc1d449337b32aacefd05c21f555b8209033960bfd2",
+      "towns": {
+        "02": 909,
+        "03": 676,
+        "05": 294,
+        "10HD": 1522
+      },
+      "tracks": 1209
+    },
+    "s_built_fog_val": {
+      "class_counts": {
+        "bicycle": 38,
+        "bus": 59,
+        "car": 390,
+        "motorcycle": 52,
+        "pedestrian": 829,
+        "truck": 88
+      },
+      "crops": 1456,
+      "file": "s_built_fog_val.npz",
+      "sequences": 11,
+      "sha256": "03bde219dac4016455f4aea50064dbeaf6ef4cbb16528dc05b233fc93e5693d7",
+      "towns": {
+        "02": 753,
+        "03": 233,
+        "05": 65,
+        "10HD": 405
+      },
+      "tracks": 537
+    },
+    "s_built_hfog_test": {
+      "class_counts": {
+        "bicycle": 33,
+        "bus": 34,
+        "car": 380,
+        "motorcycle": 63,
+        "pedestrian": 1100,
+        "truck": 69
+      },
+      "crops": 1679,
+      "file": "s_built_hfog_test.npz",
+      "sequences": 18,
+      "sha256": "48a1e544c5316b0fb531d865ed9e3d8415d03b60663878a05a921558e848f4f6",
+      "towns": {
+        "02": 796,
+        "03": 127,
+        "05": 161,
+        "10HD": 595
+      },
+      "tracks": 600
+    },
+    "s_built_hfog_train": {
+      "class_counts": {
+        "bicycle": 80,
+        "bus": 81,
+        "car": 837,
+        "motorcycle": 135,
+        "pedestrian": 1130,
+        "truck": 150
+      },
+      "crops": 2413,
+      "file": "s_built_hfog_train.npz",
+      "sequences": 33,
+      "sha256": "7c3f3700e6f9e259948b0dbafb61f159512dad8149aeac30f1c2bd070f129093",
+      "towns": {
+        "02": 515,
+        "03": 673,
+        "05": 582,
+        "10HD": 643
+      },
+      "tracks": 872
+    },
+    "s_built_hfog_val": {
+      "class_counts": {
+        "bicycle": 21,
+        "bus": 22,
+        "car": 321,
+        "motorcycle": 34,
+        "pedestrian": 457,
+        "truck": 66
+      },
+      "crops": 921,
+      "file": "s_built_hfog_val.npz",
+      "sequences": 12,
+      "sha256": "db42ac88ac3ef7751955bf1098bf6a846e6be84ad79ad637ec3ed96f66e88d3f",
+      "towns": {
+        "02": 323,
+        "03": 143,
+        "05": 67,
+        "10HD": 388
+      },
+      "tracks": 334
+    },
+    "s_built_hrain_test": {
+      "class_counts": {
+        "bicycle": 27,
+        "bus": 20,
+        "car": 312,
+        "motorcycle": 31,
+        "pedestrian": 405,
+        "truck": 55
+      },
+      "crops": 850,
+      "file": "s_built_hrain_test.npz",
+      "sequences": 13,
+      "sha256": "3d1d77ccb6d4693db5dd60009e6367bb52c2377efcd9604aad73ad56737b511b",
+      "towns": {
+        "02": 90,
+        "03": 239,
+        "05": 141,
+        "10HD": 380
+      },
+      "tracks": 309
+    },
+    "s_built_hrain_train": {
+      "class_counts": {
+        "bicycle": 143,
+        "bus": 121,
+        "car": 1213,
+        "motorcycle": 116,
+        "pedestrian": 1428,
+        "truck": 247
+      },
+      "crops": 3268,
+      "file": "s_built_hrain_train.npz",
+      "sequences": 50,
+      "sha256": "aaa3067d5f7f0a459d9c137e983a1e3647b19bcf5d412c2b93b37dcaee9e52b7",
+      "towns": {
+        "02": 1237,
+        "03": 830,
+        "05": 658,
+        "10HD": 543
+      },
+      "tracks": 1180
+    },
+    "s_built_hrain_val": {
+      "class_counts": {
+        "bicycle": 62,
+        "bus": 58,
+        "car": 633,
+        "motorcycle": 78,
+        "pedestrian": 789,
+        "truck": 97
+      },
+      "crops": 1717,
+      "file": "s_built_hrain_val.npz",
+      "sequences": 14,
+      "sha256": "0c6575f9899304cf2a846c448f17f8db63e683a14dd469d3333cfedb91461ffb",
+      "towns": {
+        "02": 298,
+        "03": 313,
+        "05": 229,
+        "10HD": 877
+      },
+      "tracks": 613
+    },
+    "s_built_overcast_test": {
+      "class_counts": {
+        "bicycle": 36,
+        "bus": 59,
+        "car": 465,
+        "motorcycle": 40,
+        "pedestrian": 897,
+        "truck": 104
+      },
+      "crops": 1601,
+      "file": "s_built_overcast_test.npz",
+      "sequences": 18,
+      "sha256": "3fc4f0e18ce478271d12df3f6b5eacc4877ce52dd415fc2fef37f45f7747a380",
+      "towns": {
+        "02": 751,
+        "03": 197,
+        "05": 177,
+        "10HD": 476
+      },
+      "tracks": 572
+    },
+    "s_built_overcast_train": {
+      "class_counts": {
+        "bicycle": 120,
+        "bus": 94,
+        "car": 1505,
+        "motorcycle": 168,
+        "pedestrian": 2303,
+        "truck": 265
+      },
+      "crops": 4455,
+      "file": "s_built_overcast_train.npz",
+      "sequences": 55,
+      "sha256": "cf5f4a180a8867eb1d768e0a46838b758c8e6f93e07a0990636a88f4c01f44d4",
+      "towns": {
+        "02": 1307,
+        "03": 805,
+        "05": 653,
+        "10HD": 1690
+      },
+      "tracks": 1612
+    },
+    "s_built_overcast_val": {
+      "class_counts": {
+        "bicycle": 34,
+        "bus": 46,
+        "car": 454,
+        "motorcycle": 50,
+        "pedestrian": 925,
+        "truck": 102
+      },
+      "crops": 1611,
+      "file": "s_built_overcast_val.npz",
+      "sequences": 15,
+      "sha256": "7e9f2b3eb4d95e9db6117038c9f5a3703a3e5061cd2bec6da204d1a49ce93dad",
+      "towns": {
+        "02": 312,
+        "03": 150,
+        "05": 81,
+        "10HD": 1068
+      },
+      "tracks": 574
+    },
+    "s_built_rain_test": {
+      "class_counts": {
+        "bicycle": 124,
+        "bus": 59,
+        "car": 800,
+        "motorcycle": 85,
+        "pedestrian": 1244,
+        "truck": 147
+      },
+      "crops": 2459,
+      "file": "s_built_rain_test.npz",
+      "sequences": 29,
+      "sha256": "c227d2fe76dc30edbbda34d4d63e2b1442f46bf417f840f19280e38090501cae",
+      "towns": {
+        "02": 903,
+        "03": 146,
+        "05": 391,
+        "10HD": 1019
+      },
+      "tracks": 897
+    },
+    "s_built_rain_train": {
+      "class_counts": {
+        "bicycle": 219,
+        "bus": 227,
+        "car": 2909,
+        "motorcycle": 356,
+        "pedestrian": 3602,
+        "truck": 611
+      },
+      "crops": 7924,
+      "file": "s_built_rain_train.npz",
+      "sequences": 96,
+      "sha256": "605be1f50806129c9415a3fd310ff5b35f18dcb4e02382e51ec8b74305361370",
+      "towns": {
+        "02": 2355,
+        "03": 1329,
+        "05": 1430,
+        "10HD": 2810
+      },
+      "tracks": 2841
+    },
+    "s_built_rain_val": {
+      "class_counts": {
+        "bicycle": 86,
+        "bus": 99,
+        "car": 1029,
+        "motorcycle": 153,
+        "pedestrian": 1414,
+        "truck": 219
+      },
+      "crops": 3000,
+      "file": "s_built_rain_val.npz",
+      "sequences": 39,
+      "sha256": "8a57d9928e279bc135bfff426a218851f5b0f882e6d569a2c5b8e0092457fb16",
+      "towns": {
+        "02": 466,
+        "03": 638,
+        "05": 855,
+        "10HD": 1041
+      },
+      "tracks": 1089
+    },
+    "s_open_fair_test": {
+      "class_counts": {
+        "bicycle": 75,
+        "bus": 123,
+        "car": 1135,
+        "motorcycle": 126,
+        "pedestrian": 1257,
+        "truck": 284
+      },
+      "crops": 3000,
+      "file": "s_open_fair_test.npz",
+      "sequences": 87,
+      "sha256": "bebaef2b1835425207bb00367be3084628b7ce3fe84a517cd30f993e71f0cc9b",
+      "towns": {
+        "01": 796,
+        "04": 773,
+        "06": 488,
+        "07": 943
+      },
+      "tracks": 1353
+    },
+    "s_open_fair_train": {
+      "class_counts": {
+        "bicycle": 507,
+        "bus": 422,
+        "car": 5280,
+        "motorcycle": 692,
+        "pedestrian": 5195,
+        "truck": 1194
+      },
+      "crops": 13290,
+      "file": "s_open_fair_train.npz",
+      "sequences": 240,
+      "sha256": "538d41fbd695885e21331cb22b9dd2c2e636a22c7b75e31d277bc3c0bf658428",
+      "towns": {
+        "01": 4198,
+        "04": 1947,
+        "06": 3275,
+        "07": 3870
+      },
+      "tracks": 4814
+    },
+    "s_open_fair_val": {
+      "class_counts": {
+        "bicycle": 124,
+        "bus": 123,
+        "car": 1310,
+        "motorcycle": 160,
+        "pedestrian": 1030,
+        "truck": 253
+      },
+      "crops": 3000,
+      "file": "s_open_fair_val.npz",
+      "sequences": 72,
+      "sha256": "f6dd806ddb35641ed5706ed50f1009c608eeb9d5f02eabb6e7799a837e0c470d",
+      "towns": {
+        "01": 955,
+        "04": 481,
+        "06": 625,
+        "07": 939
+      },
+      "tracks": 1197
+    },
+    "s_open_fog_test": {
+      "class_counts": {
+        "bicycle": 16,
+        "bus": 28,
+        "car": 373,
+        "motorcycle": 40,
+        "pedestrian": 426,
+        "truck": 91
+      },
+      "crops": 974,
+      "file": "s_open_fog_test.npz",
+      "sequences": 17,
+      "sha256": "ecf73df47c23552489d6e06cce646aa9ff81c0571ffbc17245a34b53d2664d4d",
+      "towns": {
+        "01": 293,
+        "04": 108,
+        "06": 37,
+        "07": 536
+      },
+      "tracks": 356
+    },
+    "s_open_fog_train": {
+      "class_counts": {
+        "bicycle": 116,
+        "bus": 71,
+        "car": 921,
+        "motorcycle": 124,
+        "pedestrian": 920,
+        "truck": 169
+      },
+      "crops": 2321,
+      "file": "s_open_fog_train.npz",
+      "sequences": 38,
+      "sha256": "e28c36c232f6225952a415003dd5763ec7e1b185726be350d64117c8be2a3c30",
+      "towns": {
+        "01": 621,
+        "04": 485,
+        "06": 308,
+        "07": 907
+      },
+      "tracks": 844
+    },
+    "s_open_fog_val": {
+      "class_counts": {
+        "bicycle": 42,
+        "bus": 45,
+        "car": 559,
+        "motorcycle": 84,
+        "pedestrian": 585,
+        "truck": 143
+      },
+      "crops": 1458,
+      "file": "s_open_fog_val.npz",
+      "sequences": 23,
+      "sha256": "c77ddf53cdb82ca944609c56fcc9d655fba326eb3cd9a87ca75e046c28073b3b",
+      "towns": {
+        "01": 324,
+        "04": 268,
+        "06": 253,
+        "07": 613
+      },
+      "tracks": 539
+    },
+    "s_open_hfog_test": {
+      "class_counts": {
+        "bicycle": 28,
+        "bus": 30,
+        "car": 337,
+        "motorcycle": 46,
+        "pedestrian": 267,
+        "truck": 53
+      },
+      "crops": 761,
+      "file": "s_open_hfog_test.npz",
+      "sequences": 18,
+      "sha256": "fafba4b2446222174934b65bcc2f81f4f6413fdd284a08d1927432241e46414e",
+      "towns": {
+        "01": 134,
+        "04": 149,
+        "06": 144,
+        "07": 334
+      },
+      "tracks": 274
+    },
+    "s_open_hfog_train": {
+      "class_counts": {
+        "bicycle": 85,
+        "bus": 100,
+        "car": 1082,
+        "motorcycle": 167,
+        "pedestrian": 1043,
+        "truck": 198
+      },
+      "crops": 2675,
+      "file": "s_open_hfog_train.npz",
+      "sequences": 52,
+      "sha256": "9dc9b72f1909f34ff58c48cf755ce00aef82b56dec81036dbfce604202ab6a97",
+      "towns": {
+        "01": 1036,
+        "04": 387,
+        "06": 440,
+        "07": 812
+      },
+      "tracks": 964
+    },
+    "s_open_hfog_val": {
+      "class_counts": {
+        "bicycle": 46,
+        "bus": 38,
+        "car": 579,
+        "motorcycle": 59,
+        "pedestrian": 338,
+        "truck": 99
+      },
+      "crops": 1159,
+      "file": "s_open_hfog_val.npz",
+      "sequences": 26,
+      "sha256": "9b6da3194cd755e51cd5e82788f2bdde014eed5db5f443ac8b0781d5d5edcf23",
+      "towns": {
+        "01": 475,
+        "04": 270,
+        "06": 192,
+        "07": 222
+      },
+      "tracks": 413
+    },
+    "s_open_hrain_test": {
+      "class_counts": {
+        "bicycle": 46,
+        "bus": 35,
+        "car": 326,
+        "motorcycle": 46,
+        "pedestrian": 329,
+        "truck": 66
+      },
+      "crops": 848,
+      "file": "s_open_hrain_test.npz",
+      "sequences": 17,
+      "sha256": "088169b1c9eb7be9ecf5aa93817d9d64c0f1fa3fa7f6848d2895f37054a9bae1",
+      "towns": {
+        "01": 173,
+        "04": 388,
+        "06": 68,
+        "07": 219
+      },
+      "tracks": 309
+    },
+    "s_open_hrain_train": {
+      "class_counts": {
+        "bicycle": 86,
+        "bus": 93,
+        "car": 970,
+        "motorcycle": 164,
+        "pedestrian": 1749,
+        "truck": 229
+      },
+      "crops": 3291,
+      "file": "s_open_hrain_train.npz",
+      "sequences": 51,
+      "sha256": "d46833a821b35a55890b8ff7b4a812c032b96fbca3f72c9e2e83863562f9f320",
+      "towns": {
+        "01": 941,
+        "04": 487,
+        "06": 631,
+        "07": 1232
+      },
+      "tracks": 1164
+    },
+    "s_open_hrain_val": {
+      "class_counts": {
+        "bicycle": 22,
+        "bus": 24,
+        "car": 297,
+        "motorcycle": 27,
+        "pedestrian": 365,
+        "truck": 61
+      },
+      "crops": 796,
+      "file": "s_open_hrain_val.npz",
+      "sequences": 13,
+      "sha256": "912ffe8fe000bbfd109a76669e4c8482c51f9f443bf5f6f25c2e66e3b0601066",
+      "towns": {
+        "01": 206,
+        "04": 14,
+        "06": 86,
+        "07": 490
+      },
+      "tracks": 288
+    },
+    "s_open_overcast_test": {
+      "class_counts": {
+        "bicycle": 36,
+        "bus": 29,
+        "car": 466,
+        "motorcycle": 61,
+        "pedestrian": 557,
+        "truck": 112
+      },
+      "crops": 1261,
+      "file": "s_open_overcast_test.npz",
+      "sequences": 20,
+      "sha256": "b6e8f83c8a683d7f4d1aaf55a7d3e75b56a3168695c2c7c72ffce35dc837a5b7",
+      "towns": {
+        "01": 262,
+        "04": 233,
+        "06": 240,
+        "07": 526
+      },
+      "tracks": 446
+    },
+    "s_open_overcast_train": {
+      "class_counts": {
+        "bicycle": 104,
+        "bus": 118,
+        "car": 1199,
+        "motorcycle": 139,
+        "pedestrian": 1616,
+        "truck": 250
+      },
+      "crops": 3426,
+      "file": "s_open_overcast_train.npz",
+      "sequences": 58,
+      "sha256": "2a00e1c4e126aac42aa7ece7c43537c4ca697423de1c0058a3a27445e759e20f",
+      "towns": {
+        "01": 1226,
+        "04": 479,
+        "06": 585,
+        "07": 1136
+      },
+      "tracks": 1248
+    },
+    "s_open_overcast_val": {
+      "class_counts": {
+        "bicycle": 41,
+        "bus": 37,
+        "car": 468,
+        "motorcycle": 37,
+        "pedestrian": 279,
+        "truck": 81
+      },
+      "crops": 943,
+      "file": "s_open_overcast_val.npz",
+      "sequences": 23,
+      "sha256": "bf3313df4dea62c31d1556feae3afeaab5def7144c3e53c9ad6c8c416405fa18",
+      "towns": {
+        "01": 259,
+        "04": 268,
+        "06": 88,
+        "07": 328
+      },
+      "tracks": 340
+    },
+    "s_open_rain_test": {
+      "class_counts": {
+        "bicycle": 82,
+        "bus": 39,
+        "car": 737,
+        "motorcycle": 97,
+        "pedestrian": 863,
+        "truck": 159
+      },
+      "crops": 1977,
+      "file": "s_open_rain_test.npz",
+      "sequences": 36,
+      "sha256": "92b47af77603b9e1f3a63062480f8179526844b023d5e836968738427cbbbb9f",
+      "towns": {
+        "01": 525,
+        "04": 398,
+        "06": 458,
+        "07": 596
+      },
+      "tracks": 720
+    },
+    "s_open_rain_train": {
+      "class_counts": {
+        "bicycle": 116,
+        "bus": 140,
+        "car": 1728,
+        "motorcycle": 236,
+        "pedestrian": 1867,
+        "truck": 370
+      },
+      "crops": 4457,
+      "file": "s_open_rain_train.npz",
+      "sequences": 96,
+      "sha256": "3fa274b1e18e4c042a3604bd88abe279ebce082e063958d032c131dcbf46f2ae",
+      "towns": {
+        "01": 1288,
+        "04": 722,
+        "06": 728,
+        "07": 1719
+      },
+      "tracks": 1628
+    },
+    "s_open_rain_val": {
+      "class_counts": {
+        "bicycle": 23,
+        "bus": 20,
+        "car": 379,
+        "motorcycle": 58,
+        "pedestrian": 463,
+        "truck": 71
+      },
+      "crops": 1014,
+      "file": "s_open_rain_val.npz",
+      "sequences": 20,
+      "sha256": "6286784935a3e676ae31420eacd77821ec4b234b25034f0ce74965a1615c9166",
+      "towns": {
+        "01": 148,
+        "04": 338,
+        "06": 394,
+        "07": 134
+      },
+      "tracks": 365
+    }
+  },
+  "schema_version": 1,
+  "sequences_by_split": {
+    "test": 736,
+    "train": 2090,
+    "val": 662
+  },
+  "spec": {
+    "bank": "../../artifacts/shift/step0/crop_bank.npy",
+    "index": "../../artifacts/shift/step0/crop_index.parquet",
+    "max_crops": {
+      "test": 3000,
+      "train": 30000,
+      "val": 3000
+    },
+    "min_visibility": 0.2,
+    "output_dir": "../../artifacts/shift/pools",
+    "per_track": 3,
+    "prefix": "s_",
+    "schema_version": 1,
+    "seed": 20261013,
+    "split_fractions": {
+      "test": 0.2,
+      "train": 0.6,
+      "val": 0.2
+    },
+    "status": "SHIFT pools for VEDRA (draft, not frozen): town group (place) x weather level, daylight; selection by metadata and keyed hash only",
+    "timeofday": [
+      "noon",
+      "morning/afternoon"
+    ],
+    "town_groups": {
+      "built": [
+        "02",
+        "03",
+        "05",
+        "10HD"
+      ],
+      "open": [
+        "01",
+        "04",
+        "06",
+        "07"
+      ]
+    },
+    "weather_levels": {
+      "fair": [
+        "clear",
+        "slight cloudy",
+        "partial cloudy"
+      ],
+      "fog": [
+        "small fog"
+      ],
+      "hfog": [
+        "heavy fog"
+      ],
+      "hrain": [
+        "heavy rain"
+      ],
+      "overcast": [
+        "overcast"
+      ],
+      "rain": [
+        "small rain",
+        "mid rain"
+      ]
+    }
+  }
+}

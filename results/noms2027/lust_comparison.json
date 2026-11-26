@@ -1,0 +1,424 @@
+{
+  "bdd": {
+    "assignment_values": {
+      "ci95_mean_difference": [
+        -1.382192460469749,
+        0.2944309203501698
+      ],
+      "differences_pp": {
+        "cDay_rDay": -0.6091236545805584,
+        "cDay_rDusk": -0.6021046611101464,
+        "cDay_rNight": -0.26434628468353427,
+        "cDusk_rDay": -0.5821916085665392,
+        "cDusk_rDusk": -0.6163421044870159,
+        "cDusk_rNight": 1.56132916806184,
+        "cNight_rDay": -1.8073876902435595,
+        "cNight_rDusk": -2.212343958903089,
+        "cNight_rNight": 0.23758386397449616
+      },
+      "mean_difference_pp": -0.5438807700597896,
+      "n": 9,
+      "pearson_r": 0.8004956660731228
+    },
+    "collaboration_benefit_60s": {
+      "lust": {
+        "assignments_positive": 9,
+        "ci95_assignments": [
+          2.8376657413674238,
+          5.949288748217242
+        ],
+        "full_nominal": 71.61499397543491,
+        "local": 67.22151673064258,
+        "mean_diff": 4.393477244792333
+      },
+      "most": {
+        "assignments_positive": 9,
+        "ci95_assignments": [
+          1.82750315725284,
+          4.091554042908758
+        ],
+        "full_nominal": 71.17428625818793,
+        "local": 68.21475765810712,
+        "mean_diff": 2.959528600080799
+      }
+    },
+    "verdict": {
+      "lust": {
+        "ci95_pp_over_span": [
+          2.115637438038113,
+          4.516785864330582
+        ],
+        "decision": "supported",
+        "p": 0.0005118819901924756,
+        "pp_over_span": 3.3162116511843474
+      },
+      "most": {
+        "ci95_pp_over_span": [
+          0.9100559229874292,
+          6.453268181015197
+        ],
+        "decision": "supported",
+        "p": 0.017458579041563133,
+        "pp_over_span": 3.6816620520013132
+      }
+    }
+  },
+  "protocol": "docs/protocols/lust_freeze.md",
+  "reports": {
+    "lust": [
+      {
+        "cohort": 1000,
+        "config": "configs/vehicular/main_lust_corrected.json",
+        "coverage": {
+          "nominal": {
+            "covered_share_of_driving_s": 0.7886,
+            "stays_without_contact_share": 0.0061
+          },
+          "sparse": {
+            "covered_share_of_driving_s": 0.3168,
+            "stays_without_contact_share": 0.1016
+          }
+        },
+        "crossings_direct": 1959,
+        "crossings_per_vehicle": 1.959,
+        "crossings_via_outside_region": {},
+        "driving_share_study_regions": {
+          "city street": 0.8849,
+          "residential": 0.1151
+        },
+        "parked_rule": {
+          "intervals": "../../artifacts/vehicular/main_lust_corrected/parked_intervals_60s.json",
+          "min_stop_s": 60,
+          "speed_mps": 0.1
+        },
+        "parked_share_in_regions": 0.1097,
+        "regions": [
+          "city street",
+          "residential"
+        ],
+        "return_share": 0.6804,
+        "rsus": {
+          "nominal": 741,
+          "sparse": 245
+        },
+        "stay_note": "destination visit length; censored at the window end or a trace gap",
+        "stay_s": {
+          "median": 72.0,
+          "p25": 29.0,
+          "p75": 219.0,
+          "share_below_120s": 0.6355,
+          "share_below_30s": 0.2532
+        },
+        "time_share_all": {
+          "city street": 0.708,
+          "highway": 0.2052,
+          "residential": 0.0854,
+          "unresolved": 0.0014
+        },
+        "time_share_driving": {
+          "city street": 0.695,
+          "highway": 0.2131,
+          "residential": 0.0904,
+          "unresolved": 0.0015
+        },
+        "window_s": [
+          25200.0,
+          32400.0
+        ]
+      },
+      {
+        "cohort": 1000,
+        "config": "configs/vehicular/main_lust_traffic43_corrected.json",
+        "coverage": {
+          "nominal": {
+            "covered_share_of_driving_s": 0.7914,
+            "stays_without_contact_share": 0.0051
+          },
+          "sparse": {
+            "covered_share_of_driving_s": 0.3155,
+            "stays_without_contact_share": 0.1058
+          }
+        },
+        "crossings_direct": 1966,
+        "crossings_per_vehicle": 1.966,
+        "crossings_via_outside_region": {},
+        "driving_share_study_regions": {
+          "city street": 0.8782,
+          "residential": 0.1218
+        },
+        "parked_rule": {
+          "intervals": "../../artifacts/vehicular/main_lust_traffic43_corrected/parked_intervals_60s.json",
+          "min_stop_s": 60,
+          "speed_mps": 0.1
+        },
+        "parked_share_in_regions": 0.1173,
+        "regions": [
+          "city street",
+          "residential"
+        ],
+        "return_share": 0.6887,
+        "rsus": {
+          "nominal": 741,
+          "sparse": 245
+        },
+        "stay_note": "destination visit length; censored at the window end or a trace gap",
+        "stay_s": {
+          "median": 72.0,
+          "p25": 28.0,
+          "p75": 208.75,
+          "share_below_120s": 0.6328,
+          "share_below_30s": 0.2625
+        },
+        "time_share_all": {
+          "city street": 0.6999,
+          "highway": 0.2117,
+          "residential": 0.0869,
+          "unresolved": 0.0015
+        },
+        "time_share_driving": {
+          "city street": 0.6849,
+          "highway": 0.2185,
+          "residential": 0.0949,
+          "unresolved": 0.0017
+        },
+        "window_s": [
+          25200.0,
+          32400.0
+        ]
+      },
+      {
+        "cohort": 1000,
+        "config": "configs/vehicular/main_lust_traffic44_corrected.json",
+        "coverage": {
+          "nominal": {
+            "covered_share_of_driving_s": 0.788,
+            "stays_without_contact_share": 0.0083
+          },
+          "sparse": {
+            "covered_share_of_driving_s": 0.3178,
+            "stays_without_contact_share": 0.0991
+          }
+        },
+        "crossings_direct": 2059,
+        "crossings_per_vehicle": 2.059,
+        "crossings_via_outside_region": {},
+        "driving_share_study_regions": {
+          "city street": 0.8736,
+          "residential": 0.1264
+        },
+        "parked_rule": {
+          "intervals": "../../artifacts/vehicular/main_lust_traffic44_corrected/parked_intervals_60s.json",
+          "min_stop_s": 60,
+          "speed_mps": 0.1
+        },
+        "parked_share_in_regions": 0.1063,
+        "regions": [
+          "city street",
+          "residential"
+        ],
+        "return_share": 0.6984,
+        "rsus": {
+          "nominal": 741,
+          "sparse": 245
+        },
+        "stay_note": "destination visit length; censored at the window end or a trace gap",
+        "stay_s": {
+          "median": 75.0,
+          "p25": 29.5,
+          "p75": 208.5,
+          "share_below_120s": 0.6343,
+          "share_below_30s": 0.2501
+        },
+        "time_share_all": {
+          "city street": 0.6968,
+          "highway": 0.2095,
+          "residential": 0.0922,
+          "unresolved": 0.0015
+        },
+        "time_share_driving": {
+          "city street": 0.683,
+          "highway": 0.2165,
+          "residential": 0.0988,
+          "unresolved": 0.0017
+        },
+        "window_s": [
+          25200.0,
+          32400.0
+        ]
+      }
+    ],
+    "most": [
+      {
+        "cohort": 1000,
+        "config": "configs/vehicular/main_most_corrected.json",
+        "coverage": {
+          "nominal": {
+            "covered_share_of_driving_s": 0.775,
+            "stays_without_contact_share": 0.0109
+          },
+          "sparse": {
+            "covered_share_of_driving_s": 0.325,
+            "stays_without_contact_share": 0.0877
+          }
+        },
+        "crossings_direct": 2110,
+        "crossings_per_vehicle": 2.11,
+        "crossings_via_outside_region": {},
+        "driving_share_study_regions": {
+          "city street": 0.7728,
+          "residential": 0.2272
+        },
+        "parked_rule": {
+          "intervals": "../../artifacts/vehicular/main_most_corrected/parked_intervals_60s.json",
+          "min_stop_s": 60,
+          "speed_mps": 0.1
+        },
+        "parked_share_in_regions": 0.8554,
+        "regions": [
+          "city street",
+          "residential"
+        ],
+        "return_share": 0.6777,
+        "rsus": {
+          "nominal": 282,
+          "sparse": 93
+        },
+        "stay_note": "destination visit length; censored at the window end or a trace gap",
+        "stay_s": {
+          "median": 129.0,
+          "p25": 48.0,
+          "p75": 398.0,
+          "share_below_120s": 0.4682,
+          "share_below_30s": 0.1635
+        },
+        "time_share_all": {
+          "city street": 0.3058,
+          "highway": 0.0004,
+          "residential": 0.6938,
+          "unresolved": 0.0
+        },
+        "time_share_driving": {
+          "city street": 0.7707,
+          "highway": 0.0027,
+          "residential": 0.2266,
+          "unresolved": 0.0
+        },
+        "window_s": [
+          25200.0,
+          32400.0
+        ]
+      }
+    ]
+  },
+  "shift": {
+    "assignment_values": {
+      "ci95_mean_difference": [
+        -0.829279435316836,
+        0.38786602659082875
+      ],
+      "differences_pp": {
+        "cFair_rFair": -0.18881777705041003,
+        "cFair_rFog": -3.329519667014324,
+        "cFair_rHfog": -2.8208241273498533,
+        "cFair_rHrain": 0.4730758837331557,
+        "cFair_rOverc": -1.9519953225774842,
+        "cFair_rRain": -0.6294659256763692,
+        "cFog_rFair": 0.9755136675123374,
+        "cFog_rFog": -0.9704059594181389,
+        "cFog_rHfog": -0.47282167695339083,
+        "cFog_rHrain": 0.7592900386131557,
+        "cFog_rOverc": -0.3520162770356815,
+        "cFog_rRain": 1.2822270216734182,
+        "cHfog_rFair": 3.0605810693433697,
+        "cHfog_rFog": -0.8953423863372512,
+        "cHfog_rHfog": -0.3466449806663583,
+        "cHfog_rHrain": 1.6535217612411879,
+        "cHfog_rOverc": 0.9326699435891556,
+        "cHfog_rRain": 1.6634970115560632,
+        "cHrain_rFair": 2.408197014897663,
+        "cHrain_rFog": -0.2126095937342427,
+        "cHrain_rHfog": -2.0715436385000734,
+        "cHrain_rHrain": 2.48053357846021,
+        "cHrain_rOverc": 1.411559557150131,
+        "cHrain_rRain": 1.9034049665269916,
+        "cOverc_rFair": 0.25420338697893907,
+        "cOverc_rFog": -2.4073189433237494,
+        "cOverc_rHfog": -3.180831411481323,
+        "cOverc_rHrain": 0.920793982427518,
+        "cOverc_rOverc": -0.8642883723995656,
+        "cOverc_rRain": 0.5512251283290885,
+        "cRain_rFair": 0.2686789382116599,
+        "cRain_rFog": -2.556926053792772,
+        "cRain_rHfog": -4.5631033922015725,
+        "cRain_rHrain": 0.8423300059057935,
+        "cRain_rOverc": -1.4786627250052256,
+        "cRain_rRain": -0.4936060827001815
+      },
+      "mean_difference_pp": -0.2207067043630036,
+      "n": 36,
+      "pearson_r": 0.6594598909905249
+    },
+    "collaboration_benefit_60s": {
+      "lust": {
+        "assignments_positive": 34,
+        "ci95_assignments": [
+          2.622821974078101,
+          4.303288216338813
+        ],
+        "full_nominal": 56.6095343240866,
+        "local": 53.14647922887815,
+        "mean_diff": 3.463055095208457
+      },
+      "most": {
+        "assignments_positive": 35,
+        "ci95_assignments": [
+          2.4222582401282424,
+          3.601569490630237
+        ],
+        "full_nominal": 56.44653390848058,
+        "local": 53.43462004310133,
+        "mean_diff": 3.0119138653792397
+      }
+    },
+    "fog_asymmetry": {
+      "lust": {
+        "contrast_pp": 1.396431361941539,
+        "fog_only_city_mean_pp": 1.7520984712629823,
+        "fog_only_residential_mean_pp": 3.1485298332045213,
+        "n": [
+          8,
+          8
+        ]
+      },
+      "most": {
+        "contrast_pp": 5.286176494927904,
+        "fog_only_city_mean_pp": 0.5051879417013565,
+        "fog_only_residential_mean_pp": 5.7913644366292605,
+        "n": [
+          8,
+          8
+        ]
+      }
+    },
+    "verdict": {
+      "lust": {
+        "ci95_pp_over_span": [
+          4.266733859318701,
+          5.923017712950725
+        ],
+        "decision": "supported",
+        "p": 3.8468896368529975e-12,
+        "pp_over_span": 5.094875786134713
+      },
+      "most": {
+        "ci95_pp_over_span": [
+          4.7907961458259765,
+          6.820247791112546
+        ],
+        "decision": "supported",
+        "p": 1.743663605496079e-11,
+        "pp_over_span": 5.805521968469262
+      }
+    }
+  }
+}

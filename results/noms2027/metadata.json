@@ -1,0 +1,751 @@
+{
+  "assignments": {
+    "cFair_rFair": {
+      "city_level": "fair",
+      "difficulty": 0.3256485887554694,
+      "domains": [
+        "s_built_fair",
+        "s_open_fair"
+      ],
+      "label_tv": 0.08621379939439668,
+      "mmd": 0.11334174126386642,
+      "mmd_reverse": 0.11382033675909042,
+      "pooled_rgb_mmd": 0.18004174530506134,
+      "residential_level": "fair",
+      "transfer_city_to_res_pp": 2.4329972650340537,
+      "transfer_pp": 5.330916599284569,
+      "transfer_res_to_city_pp": 8.228835933535084
+    },
+    "cFair_rFog": {
+      "city_level": "fair",
+      "difficulty": 0.4376423097623554,
+      "domains": [
+        "s_built_fair",
+        "s_open_fog"
+      ],
+      "label_tv": 0.08189127423804786,
+      "mmd": 0.25294169783592224,
+      "mmd_reverse": 0.28986042737960815,
+      "pooled_rgb_mmd": 0.5983179807662964,
+      "residential_level": "fog",
+      "transfer_city_to_res_pp": 14.344342245914532,
+      "transfer_pp": 10.075501903071416,
+      "transfer_res_to_city_pp": 5.806661560228299
+    },
+    "cFair_rHfog": {
+      "city_level": "fair",
+      "difficulty": 0.45237635513431806,
+      "domains": [
+        "s_built_fair",
+        "s_open_hfog"
+      ],
+      "label_tv": 0.08888254771633557,
+      "mmd": 0.35669052600860596,
+      "mmd_reverse": 0.4562426507472992,
+      "pooled_rgb_mmd": 0.6526200771331787,
+      "residential_level": "hfog",
+      "transfer_city_to_res_pp": 28.750164623048242,
+      "transfer_pp": 18.542756139260213,
+      "transfer_res_to_city_pp": 8.335347655472185
+    },
+    "cFair_rHrain": {
+      "city_level": "fair",
+      "difficulty": 0.4100966629068451,
+      "domains": [
+        "s_built_fair",
+        "s_open_hrain"
+      ],
+      "label_tv": 0.06549648085259199,
+      "mmd": 0.1810229867696762,
+      "mmd_reverse": 0.19344443082809448,
+      "pooled_rgb_mmd": 0.23049874603748322,
+      "residential_level": "hrain",
+      "transfer_city_to_res_pp": 10.725526557213449,
+      "transfer_pp": 8.391803570181185,
+      "transfer_res_to_city_pp": 6.058080583148922
+    },
+    "cFair_rOverc": {
+      "city_level": "fair",
+      "difficulty": 0.35548292839793905,
+      "domains": [
+        "s_built_fair",
+        "s_open_overcast"
+      ],
+      "label_tv": 0.01431440677777843,
+      "mmd": 0.14371734857559204,
+      "mmd_reverse": 0.15097764134407043,
+      "pooled_rgb_mmd": 0.17642535269260406,
+      "residential_level": "overcast",
+      "transfer_city_to_res_pp": 3.342597177070361,
+      "transfer_pp": 7.551830160260975,
+      "transfer_res_to_city_pp": 11.761063143451588
+    },
+    "cFair_rRain": {
+      "city_level": "fair",
+      "difficulty": 0.35736771230908904,
+      "domains": [
+        "s_built_fair",
+        "s_open_rain"
+      ],
+      "label_tv": 0.06668084476894531,
+      "mmd": 0.12684790790081024,
+      "mmd_reverse": 0.12985894083976746,
+      "pooled_rgb_mmd": 0.17172859609127045,
+      "residential_level": "rain",
+      "transfer_city_to_res_pp": -7.489904414979421,
+      "transfer_pp": 0.37838118341144167,
+      "transfer_res_to_city_pp": 8.246666781802304
+    },
+    "cFog_rFair": {
+      "city_level": "fog",
+      "difficulty": 0.418747722801322,
+      "domains": [
+        "s_built_fog",
+        "s_open_fair"
+      ],
+      "label_tv": 0.13306813005248533,
+      "mmd": 0.24151542782783508,
+      "mmd_reverse": 0.21671052277088165,
+      "pooled_rgb_mmd": 0.33260655403137207,
+      "residential_level": "fair",
+      "transfer_city_to_res_pp": -2.2604282464100454,
+      "transfer_pp": 9.408029831788369,
+      "transfer_res_to_city_pp": 21.07648790998678
+    },
+    "cFog_rFog": {
+      "city_level": "fog",
+      "difficulty": 0.5307414438082079,
+      "domains": [
+        "s_built_fog",
+        "s_open_fog"
+      ],
+      "label_tv": 0.12758266982073477,
+      "mmd": 0.08392118662595749,
+      "mmd_reverse": 0.08571317791938782,
+      "pooled_rgb_mmd": 0.23743776977062225,
+      "residential_level": "fog",
+      "transfer_city_to_res_pp": 2.173475606634417,
+      "transfer_pp": 1.9381789149631872,
+      "transfer_res_to_city_pp": 1.7028822232919572
+    },
+    "cFog_rHfog": {
+      "city_level": "fog",
+      "difficulty": 0.5454754891801706,
+      "domains": [
+        "s_built_fog",
+        "s_open_hfog"
+      ],
+      "label_tv": 0.1340569980791796,
+      "mmd": 0.22130213677883148,
+      "mmd_reverse": 0.25749915838241577,
+      "pooled_rgb_mmd": 0.34916189312934875,
+      "residential_level": "hfog",
+      "transfer_city_to_res_pp": 8.107923536219952,
+      "transfer_pp": 8.796077360434833,
+      "transfer_res_to_city_pp": 9.484231184649715
+    },
+    "cFog_rHrain": {
+      "city_level": "fog",
+      "difficulty": 0.5031957969526977,
+      "domains": [
+        "s_built_fog",
+        "s_open_hrain"
+      ],
+      "label_tv": 0.021478838288307947,
+      "mmd": 0.13386210799217224,
+      "mmd_reverse": 0.12816382944583893,
+      "pooled_rgb_mmd": 0.4027954936027527,
+      "residential_level": "hrain",
+      "transfer_city_to_res_pp": 2.1390698540232678,
+      "transfer_pp": 5.903904359768777,
+      "transfer_res_to_city_pp": 9.668738865514287
+    },
+    "cFog_rOverc": {
+      "city_level": "fog",
+      "difficulty": 0.4485820624437915,
+      "domains": [
+        "s_built_fog",
+        "s_open_overcast"
+      ],
+      "label_tv": 0.05227644147792802,
+      "mmd": 0.16394874453544617,
+      "mmd_reverse": 0.15380433201789856,
+      "pooled_rgb_mmd": 0.4648393988609314,
+      "residential_level": "overcast",
+      "transfer_city_to_res_pp": -4.665582896229275,
+      "transfer_pp": 8.25654175183453,
+      "transfer_res_to_city_pp": 21.178666399898333
+    },
+    "cFog_rRain": {
+      "city_level": "fog",
+      "difficulty": 0.4504668463549415,
+      "domains": [
+        "s_built_fog",
+        "s_open_rain"
+      ],
+      "label_tv": 0.10815451934876157,
+      "mmd": 0.19081272184848785,
+      "mmd_reverse": 0.17417272925376892,
+      "pooled_rgb_mmd": 0.3889283537864685,
+      "residential_level": "rain",
+      "transfer_city_to_res_pp": -1.130062395380893,
+      "transfer_pp": 12.19704079169979,
+      "transfer_res_to_city_pp": 25.524143978780472
+    },
+    "cHfog_rFair": {
+      "city_level": "hfog",
+      "difficulty": 0.4579891725557119,
+      "domains": [
+        "s_built_hfog",
+        "s_open_fair"
+      ],
+      "label_tv": 0.08309401950869957,
+      "mmd": 0.4709479510784149,
+      "mmd_reverse": 0.359511137008667,
+      "pooled_rgb_mmd": 0.6259219646453857,
+      "residential_level": "fair",
+      "transfer_city_to_res_pp": 5.196261525941603,
+      "transfer_pp": 20.12088551717784,
+      "transfer_res_to_city_pp": 35.04550950841408
+    },
+    "cHfog_rFog": {
+      "city_level": "hfog",
+      "difficulty": 0.5699828935625979,
+      "domains": [
+        "s_built_hfog",
+        "s_open_fog"
+      ],
+      "label_tv": 0.07741547159549568,
+      "mmd": 0.2340213656425476,
+      "mmd_reverse": 0.19875116646289825,
+      "pooled_rgb_mmd": 0.12862180173397064,
+      "residential_level": "fog",
+      "transfer_city_to_res_pp": 2.4211551470747548,
+      "transfer_pp": 7.971028945910047,
+      "transfer_res_to_city_pp": 13.520902744745339
+    },
+    "cHfog_rHfog": {
+      "city_level": "hfog",
+      "difficulty": 0.5847169389345606,
+      "domains": [
+        "s_built_hfog",
+        "s_open_hfog"
+      ],
+      "label_tv": 0.07976823359450949,
+      "mmd": 0.06104199215769768,
+      "mmd_reverse": 0.05903560668230057,
+      "pooled_rgb_mmd": 0.17751793563365936,
+      "residential_level": "hfog",
+      "transfer_city_to_res_pp": 1.1129363217109112,
+      "transfer_pp": 6.424452625017505,
+      "transfer_res_to_city_pp": 11.735968928324098
+    },
+    "cHfog_rHrain": {
+      "city_level": "hfog",
+      "difficulty": 0.5424372467070876,
+      "domains": [
+        "s_built_hfog",
+        "s_open_hrain"
+      ],
+      "label_tv": 0.0705731123435891,
+      "mmd": 0.3615586757659912,
+      "mmd_reverse": 0.2880861461162567,
+      "pooled_rgb_mmd": 0.691583514213562,
+      "residential_level": "hrain",
+      "transfer_city_to_res_pp": 6.133481755110559,
+      "transfer_pp": 15.610542140415385,
+      "transfer_res_to_city_pp": 25.08760252572021
+    },
+    "cHfog_rOverc": {
+      "city_level": "hfog",
+      "difficulty": 0.48782351219818143,
+      "domains": [
+        "s_built_hfog",
+        "s_open_overcast"
+      ],
+      "label_tv": 0.018172508370088183,
+      "mmd": 0.3996908664703369,
+      "mmd_reverse": 0.3140965700149536,
+      "pooled_rgb_mmd": 0.7437426447868347,
+      "residential_level": "overcast",
+      "transfer_city_to_res_pp": 1.3622645658340704,
+      "transfer_pp": 18.780195358901548,
+      "transfer_res_to_city_pp": 36.19812615196903
+    },
+    "cHfog_rRain": {
+      "city_level": "hfog",
+      "difficulty": 0.4897082961093314,
+      "domains": [
+        "s_built_hfog",
+        "s_open_rain"
+      ],
+      "label_tv": 0.06168581837535653,
+      "mmd": 0.43137961626052856,
+      "mmd_reverse": 0.3322362005710602,
+      "pooled_rgb_mmd": 0.6781998872756958,
+      "residential_level": "rain",
+      "transfer_city_to_res_pp": 2.225250015346547,
+      "transfer_pp": 17.85159367186213,
+      "transfer_res_to_city_pp": 33.47793732837771
+    },
+    "cHrain_rFair": {
+      "city_level": "hrain",
+      "difficulty": 0.3956924465555378,
+      "domains": [
+        "s_built_hrain",
+        "s_open_fair"
+      ],
+      "label_tv": 0.0569502658425685,
+      "mmd": 0.2174513339996338,
+      "mmd_reverse": 0.20066577196121216,
+      "pooled_rgb_mmd": 0.36813831329345703,
+      "residential_level": "fair",
+      "transfer_city_to_res_pp": 1.291853389544817,
+      "transfer_pp": 8.654972332083815,
+      "transfer_res_to_city_pp": 16.018091274622815
+    },
+    "cHrain_rFog": {
+      "city_level": "hrain",
+      "difficulty": 0.5076861675624237,
+      "domains": [
+        "s_built_hrain",
+        "s_open_fog"
+      ],
+      "label_tv": 0.049787027813213064,
+      "mmd": 0.17247839272022247,
+      "mmd_reverse": 0.18007585406303406,
+      "pooled_rgb_mmd": 0.7315723299980164,
+      "residential_level": "fog",
+      "transfer_city_to_res_pp": 8.401959508103635,
+      "transfer_pp": 8.680712648571113,
+      "transfer_res_to_city_pp": 8.959465789038589
+    },
+    "cHrain_rHfog": {
+      "city_level": "hrain",
+      "difficulty": 0.5224202129343865,
+      "domains": [
+        "s_built_hrain",
+        "s_open_hfog"
+      ],
+      "label_tv": 0.06060261499216417,
+      "mmd": 0.2870691120624542,
+      "mmd_reverse": 0.3409899175167084,
+      "pooled_rgb_mmd": 0.8061516284942627,
+      "residential_level": "hfog",
+      "transfer_city_to_res_pp": 18.754957235127907,
+      "transfer_pp": 14.01595965110543,
+      "transfer_res_to_city_pp": 9.27696206708295
+    },
+    "cHrain_rHrain": {
+      "city_level": "hrain",
+      "difficulty": 0.4801405207069134,
+      "domains": [
+        "s_built_hrain",
+        "s_open_hrain"
+      ],
+      "label_tv": 0.10882206470151339,
+      "mmd": 0.09154459834098816,
+      "mmd_reverse": 0.08980260789394379,
+      "pooled_rgb_mmd": 0.15627403557300568,
+      "residential_level": "hrain",
+      "transfer_city_to_res_pp": -0.08086539163252304,
+      "transfer_pp": 2.228769308451381,
+      "transfer_res_to_city_pp": 4.538404008535285
+    },
+    "cHrain_rOverc": {
+      "city_level": "hrain",
+      "difficulty": 0.4255267861980073,
+      "domains": [
+        "s_built_hrain",
+        "s_open_overcast"
+      ],
+      "label_tv": 0.039798974077559404,
+      "mmd": 0.12734688818454742,
+      "mmd_reverse": 0.12277191132307053,
+      "pooled_rgb_mmd": 0.1465844362974167,
+      "residential_level": "overcast",
+      "transfer_city_to_res_pp": -5.783948875007505,
+      "transfer_pp": 2.663568449027209,
+      "transfer_res_to_city_pp": 11.111085773061923
+    },
+    "cHrain_rRain": {
+      "city_level": "hrain",
+      "difficulty": 0.4274115701091573,
+      "domains": [
+        "s_built_hrain",
+        "s_open_rain"
+      ],
+      "label_tv": 0.04141848848606115,
+      "mmd": 0.1488381028175354,
+      "mmd_reverse": 0.1397039145231247,
+      "pooled_rgb_mmd": 0.21607038378715515,
+      "residential_level": "rain",
+      "transfer_city_to_res_pp": -5.505774385961826,
+      "transfer_pp": 3.395308167052599,
+      "transfer_res_to_city_pp": 12.296390720067023
+    },
+    "cOverc_rFair": {
+      "city_level": "overcast",
+      "difficulty": 0.3811215127288564,
+      "domains": [
+        "s_built_overcast",
+        "s_open_fair"
+      ],
+      "label_tv": 0.1260518401978146,
+      "mmd": 0.1566549837589264,
+      "mmd_reverse": 0.14939531683921814,
+      "pooled_rgb_mmd": 0.3833453357219696,
+      "residential_level": "fair",
+      "transfer_city_to_res_pp": 3.4326380566482406,
+      "transfer_pp": 6.979777498827666,
+      "transfer_res_to_city_pp": 10.52691694100709
+    },
+    "cOverc_rFog": {
+      "city_level": "overcast",
+      "difficulty": 0.4931152337357423,
+      "domains": [
+        "s_built_overcast",
+        "s_open_fog"
+      ],
+      "label_tv": 0.12056637996606402,
+      "mmd": 0.20616689324378967,
+      "mmd_reverse": 0.22322571277618408,
+      "pooled_rgb_mmd": 0.80934739112854,
+      "residential_level": "fog",
+      "transfer_city_to_res_pp": 18.52765999658154,
+      "transfer_pp": 13.739950088002491,
+      "transfer_res_to_city_pp": 8.952240179423443
+    },
+    "cOverc_rHfog": {
+      "city_level": "overcast",
+      "difficulty": 0.5078492791077049,
+      "domains": [
+        "s_built_overcast",
+        "s_open_hfog"
+      ],
+      "label_tv": 0.12704070822450886,
+      "mmd": 0.3178305923938751,
+      "mmd_reverse": 0.3897884488105774,
+      "pooled_rgb_mmd": 0.865770161151886,
+      "residential_level": "hfog",
+      "transfer_city_to_res_pp": 24.277630387291143,
+      "transfer_pp": 16.471631326816485,
+      "transfer_res_to_city_pp": 8.665632266341827
+    },
+    "cOverc_rHrain": {
+      "city_level": "overcast",
+      "difficulty": 0.4655695868802321,
+      "domains": [
+        "s_built_overcast",
+        "s_open_hrain"
+      ],
+      "label_tv": 0.043883584144902885,
+      "mmd": 0.108798548579216,
+      "mmd_reverse": 0.110045425593853,
+      "pooled_rgb_mmd": 0.27652910351753235,
+      "residential_level": "hrain",
+      "transfer_city_to_res_pp": 8.102321225756231,
+      "transfer_pp": 6.960604727039682,
+      "transfer_res_to_city_pp": 5.818888228323132
+    },
+    "cOverc_rOverc": {
+      "city_level": "overcast",
+      "difficulty": 0.4109558523713259,
+      "domains": [
+        "s_built_overcast",
+        "s_open_overcast"
+      ],
+      "label_tv": 0.045260151623257285,
+      "mmd": 0.08917184174060822,
+      "mmd_reverse": 0.08868321776390076,
+      "pooled_rgb_mmd": 0.19448770582675934,
+      "residential_level": "overcast",
+      "transfer_city_to_res_pp": 0.13581471463974815,
+      "transfer_pp": 5.938304619693896,
+      "transfer_res_to_city_pp": 11.740794524748043
+    },
+    "cOverc_rRain": {
+      "city_level": "overcast",
+      "difficulty": 0.4128406362824759,
+      "domains": [
+        "s_built_overcast",
+        "s_open_rain"
+      ],
+      "label_tv": 0.09896517086704809,
+      "mmd": 0.10663440823554993,
+      "mmd_reverse": 0.10360023379325867,
+      "pooled_rgb_mmd": 0.27120739221572876,
+      "residential_level": "rain",
+      "transfer_city_to_res_pp": -4.68030410670729,
+      "transfer_pp": 2.9561225574230736,
+      "transfer_res_to_city_pp": 10.592549221553437
+    },
+    "cRain_rFair": {
+      "city_level": "rain",
+      "difficulty": 0.33017899894315494,
+      "domains": [
+        "s_built_rain",
+        "s_open_fair"
+      ],
+      "label_tv": 0.06367298971531277,
+      "mmd": 0.13470147550106049,
+      "mmd_reverse": 0.1318829506635666,
+      "pooled_rgb_mmd": 0.27729806303977966,
+      "residential_level": "fair",
+      "transfer_city_to_res_pp": 7.823612273493941,
+      "transfer_pp": 6.902113176129377,
+      "transfer_res_to_city_pp": 5.9806140787648125
+    },
+    "cRain_rFog": {
+      "city_level": "rain",
+      "difficulty": 0.4421727199500408,
+      "domains": [
+        "s_built_rain",
+        "s_open_fog"
+      ],
+      "label_tv": 0.062481608455684456,
+      "mmd": 0.21242451667785645,
+      "mmd_reverse": 0.23695555329322815,
+      "pooled_rgb_mmd": 0.705755889415741,
+      "residential_level": "fog",
+      "transfer_city_to_res_pp": 20.46914706484569,
+      "transfer_pp": 13.469063578212399,
+      "transfer_res_to_city_pp": 6.468980091579107
+    },
+    "cRain_rHfog": {
+      "city_level": "rain",
+      "difficulty": 0.45690676532200347,
+      "domains": [
+        "s_built_rain",
+        "s_open_hfog"
+      ],
+      "label_tv": 0.06775068760703318,
+      "mmd": 0.3271014392375946,
+      "mmd_reverse": 0.41085588932037354,
+      "pooled_rgb_mmd": 0.7717110514640808,
+      "residential_level": "hfog",
+      "transfer_city_to_res_pp": 30.990204026585648,
+      "transfer_pp": 19.40626586967754,
+      "transfer_res_to_city_pp": 7.822327712769433
+    },
+    "cRain_rHrain": {
+      "city_level": "rain",
+      "difficulty": 0.4146270730945305,
+      "domains": [
+        "s_built_rain",
+        "s_open_hrain"
+      ],
+      "label_tv": 0.08178708057754992,
+      "mmd": 0.12205614894628525,
+      "mmd_reverse": 0.12677599489688873,
+      "pooled_rgb_mmd": 0.18373005092144012,
+      "residential_level": "hrain",
+      "transfer_city_to_res_pp": 16.339649438339254,
+      "transfer_pp": 9.162872166482758,
+      "transfer_res_to_city_pp": 1.9860948946262613
+    },
+    "cRain_rOverc": {
+      "city_level": "rain",
+      "difficulty": 0.36001333858562434,
+      "domains": [
+        "s_built_rain",
+        "s_open_overcast"
+      ],
+      "label_tv": 0.025632593113857773,
+      "mmd": 0.10212084650993347,
+      "mmd_reverse": 0.10417398065328598,
+      "pooled_rgb_mmd": 0.1085456982254982,
+      "residential_level": "overcast",
+      "transfer_city_to_res_pp": 1.335025806992285,
+      "transfer_pp": 4.954780713949258,
+      "transfer_res_to_city_pp": 8.574535620906232
+    },
+    "cRain_rRain": {
+      "city_level": "rain",
+      "difficulty": 0.36189812249677433,
+      "domains": [
+        "s_built_rain",
+        "s_open_rain"
+      ],
+      "label_tv": 0.03728785023801956,
+      "mmd": 0.09444235265254974,
+      "mmd_reverse": 0.0941319614648819,
+      "pooled_rgb_mmd": 0.16308337450027466,
+      "residential_level": "rain",
+      "transfer_city_to_res_pp": 0.6225816407778084,
+      "transfer_pp": 4.043492329319881,
+      "transfer_res_to_city_pp": 7.464403017861954
+    }
+  },
+  "distances_sha256": "d1b172bcbf0b79dba644c65c8afcde602864f6005c1595537045ce98b33a5aae",
+  "in_domain_supported_macro": {
+    "s_built_fair": 0.6641986577492642,
+    "s_built_fog": 0.47800038965755914,
+    "s_built_hfog": 0.3995174901487793,
+    "s_built_hrain": 0.5241109421491276,
+    "s_built_overcast": 0.5532528098024904,
+    "s_built_rain": 0.6551378373738934,
+    "s_open_fair": 0.6845041647397968,
+    "s_open_fog": 0.460516722726025,
+    "s_open_hfog": 0.43104863198209964,
+    "s_open_hrain": 0.5156080164370456,
+    "s_open_overcast": 0.6248354854548578,
+    "s_open_rain": 0.6210659176325578
+  },
+  "schema_version": 1,
+  "supported_classes": [
+    0,
+    2,
+    3,
+    4,
+    6,
+    7
+  ],
+  "transfer_matrix": {
+    "s_built_fair|s_built_fair": 0.6641986577492642,
+    "s_built_fair|s_built_fog": 0.4880267206988594,
+    "s_built_fair|s_built_hfog": 0.3835481593805173,
+    "s_built_fair|s_built_hrain": 0.5734328984400207,
+    "s_built_fair|s_built_overcast": 0.6103583414864779,
+    "s_built_fair|s_built_rain": 0.6510385652394387,
+    "s_built_fair|s_open_fair": 0.6398686850989237,
+    "s_built_fair|s_open_fog": 0.5207552352901189,
+    "s_built_fair|s_open_hfog": 0.3766970115187818,
+    "s_built_fair|s_open_hrain": 0.5569433921771297,
+    "s_built_fair|s_open_overcast": 0.6307726859785606,
+    "s_built_fair|s_open_rain": 0.7390977018990584,
+    "s_built_fog|s_built_fair": 0.46532681774186924,
+    "s_built_fog|s_built_fog": 0.47800038965755914,
+    "s_built_fog|s_built_hfog": 0.39180558807929994,
+    "s_built_fog|s_built_hrain": 0.43538809654184346,
+    "s_built_fog|s_built_overcast": 0.4954556668050816,
+    "s_built_fog|s_built_rain": 0.5264957235424875,
+    "s_built_fog|s_open_fair": 0.5006046721216596,
+    "s_built_fog|s_open_fog": 0.45626563359121497,
+    "s_built_fog|s_open_hfog": 0.3969211542953596,
+    "s_built_fog|s_open_hrain": 0.45660969111732647,
+    "s_built_fog|s_open_overcast": 0.5246562186198519,
+    "s_built_fog|s_open_rain": 0.4893010136113681,
+    "s_built_hfog|s_built_fair": 0.3696021351644214,
+    "s_built_hfog|s_built_fog": 0.3609348749343493,
+    "s_built_hfog|s_built_hfog": 0.3995174901487793,
+    "s_built_hfog|s_built_hrain": 0.35226353685105444,
+    "s_built_hfog|s_built_overcast": 0.33599940465720063,
+    "s_built_hfog|s_built_rain": 0.36112300896872523,
+    "s_built_hfog|s_open_fair": 0.34755487488936326,
+    "s_built_hfog|s_open_fog": 0.37530593867803175,
+    "s_built_hfog|s_open_hfog": 0.3883881269316702,
+    "s_built_hfog|s_open_hrain": 0.3381826725976737,
+    "s_built_hfog|s_open_overcast": 0.3858948444904386,
+    "s_built_hfog|s_open_rain": 0.3772649899953138,
+    "s_built_hrain|s_built_fair": 0.4973235715611239,
+    "s_built_hrain|s_built_fog": 0.4209819421973156,
+    "s_built_hrain|s_built_hfog": 0.3152587340177487,
+    "s_built_hrain|s_built_hrain": 0.5241109421491276,
+    "s_built_hrain|s_built_overcast": 0.570236727257582,
+    "s_built_hrain|s_built_rain": 0.5829086279406918,
+    "s_built_hrain|s_open_fair": 0.5111924082536794,
+    "s_built_hrain|s_open_fog": 0.4400913470680912,
+    "s_built_hrain|s_open_hfog": 0.3365613697978485,
+    "s_built_hrain|s_open_hrain": 0.5249195960654528,
+    "s_built_hrain|s_open_overcast": 0.5819504308992026,
+    "s_built_hrain|s_open_rain": 0.5791686860087458,
+    "s_built_overcast|s_built_fair": 0.5334503722532739,
+    "s_built_overcast|s_built_fog": 0.3565162121343515,
+    "s_built_overcast|s_built_hfog": 0.33909937204302665,
+    "s_built_overcast|s_built_hrain": 0.5210336432560575,
+    "s_built_overcast|s_built_overcast": 0.5532528098024904,
+    "s_built_overcast|s_built_rain": 0.5708877814684573,
+    "s_built_overcast|s_open_fair": 0.518926429236008,
+    "s_built_overcast|s_open_fog": 0.36797620983667495,
+    "s_built_overcast|s_open_hfog": 0.3104765059295789,
+    "s_built_overcast|s_open_hrain": 0.47222959754492805,
+    "s_built_overcast|s_open_overcast": 0.5518946626560929,
+    "s_built_overcast|s_open_rain": 0.6000558508695633,
+    "s_built_rain|s_built_fair": 0.5870126336316536,
+    "s_built_rain|s_built_fog": 0.4633161717133114,
+    "s_built_rain|s_built_hfog": 0.3283006344307369,
+    "s_built_rain|s_built_hrain": 0.5945611964761258,
+    "s_built_rain|s_built_overcast": 0.6101410772287436,
+    "s_built_rain|s_built_rain": 0.6551378373738934,
+    "s_built_rain|s_open_fair": 0.576901714638954,
+    "s_built_rain|s_open_fog": 0.45044636672543653,
+    "s_built_rain|s_open_hfog": 0.3452357971080369,
+    "s_built_rain|s_open_hrain": 0.4917413429905009,
+    "s_built_rain|s_open_overcast": 0.6417875793039706,
+    "s_built_rain|s_open_rain": 0.6489120209661153,
+    "s_open_fair|s_built_fair": 0.602215805404446,
+    "s_open_fair|s_built_fog": 0.473739285639929,
+    "s_open_fair|s_built_hfog": 0.334049069655656,
+    "s_open_fair|s_built_hrain": 0.5243232519935687,
+    "s_open_fair|s_built_overcast": 0.5792349953297259,
+    "s_open_fair|s_built_rain": 0.6246980239521487,
+    "s_open_fair|s_open_fair": 0.6845041647397968,
+    "s_open_fair|s_open_fog": 0.5426064460948182,
+    "s_open_fair|s_open_hfog": 0.3683257634498667,
+    "s_open_fair|s_open_hrain": 0.5213202180499509,
+    "s_open_fair|s_open_overcast": 0.6499324696063922,
+    "s_open_fair|s_open_rain": 0.6963048698322772,
+    "s_open_fog|s_built_fair": 0.402450107123742,
+    "s_open_fog|s_built_fog": 0.44348790049310544,
+    "s_open_fog|s_built_hfog": 0.3253076952785716,
+    "s_open_fog|s_built_hrain": 0.3709220648356391,
+    "s_open_fog|s_built_overcast": 0.3709943209317906,
+    "s_open_fog|s_built_rain": 0.39582692181023393,
+    "s_open_fog|s_open_fair": 0.43194496475958016,
+    "s_open_fog|s_open_fog": 0.460516722726025,
+    "s_open_fog|s_open_hfog": 0.38576055023755224,
+    "s_open_fog|s_open_hrain": 0.37254648753170344,
+    "s_open_fog|s_open_overcast": 0.44274107353266373,
+    "s_open_fog|s_open_rain": 0.4707155392611749,
+    "s_open_hfog|s_built_fair": 0.3476951554273778,
+    "s_open_hfog|s_built_fog": 0.3362063201356025,
+    "s_open_hfog|s_built_hfog": 0.31368894269885866,
+    "s_open_hfog|s_built_hrain": 0.33827901131127014,
+    "s_open_hfog|s_built_overcast": 0.34439230931868137,
+    "s_open_hfog|s_built_rain": 0.3528253548544053,
+    "s_open_hfog|s_open_fair": 0.3544162351019769,
+    "s_open_hfog|s_open_fog": 0.3650288127032313,
+    "s_open_hfog|s_open_hfog": 0.43104863198209964,
+    "s_open_hfog|s_open_hrain": 0.35506334964284664,
+    "s_open_hfog|s_open_overcast": 0.40784664828506073,
+    "s_open_hfog|s_open_rain": 0.354170174104935,
+    "s_open_hrain|s_built_fair": 0.45502721060555634,
+    "s_open_hrain|s_built_fog": 0.4189206277819027,
+    "s_open_hrain|s_built_hfog": 0.2647319911798435,
+    "s_open_hrain|s_built_hrain": 0.4702239763516927,
+    "s_open_hrain|s_built_overcast": 0.45741913415381424,
+    "s_open_hrain|s_built_rain": 0.49574706749078296,
+    "s_open_hrain|s_open_fair": 0.518546378760868,
+    "s_open_hrain|s_open_fog": 0.447698662233546,
+    "s_open_hrain|s_open_hfog": 0.32803806480904185,
+    "s_open_hrain|s_open_hrain": 0.5156080164370456,
+    "s_open_hrain|s_open_overcast": 0.5520411211577397,
+    "s_open_hrain|s_open_rain": 0.6007391867513144,
+    "s_open_overcast|s_built_fair": 0.5072248540203419,
+    "s_open_overcast|s_built_fog": 0.41304882145587446,
+    "s_open_overcast|s_built_hfog": 0.2628542239351675,
+    "s_open_overcast|s_built_hrain": 0.5137246277242385,
+    "s_open_overcast|s_built_overcast": 0.5074275402073773,
+    "s_open_overcast|s_built_rain": 0.5390901292457955,
+    "s_open_overcast|s_open_fair": 0.5661706348441183,
+    "s_open_overcast|s_open_fog": 0.4263027024654931,
+    "s_open_overcast|s_open_hfog": 0.29722307381505164,
+    "s_open_overcast|s_open_hrain": 0.4699570151952441,
+    "s_open_overcast|s_open_overcast": 0.6248354854548578,
+    "s_open_overcast|s_open_rain": 0.6203396201016241,
+    "s_open_rain|s_built_fair": 0.5385992498145348,
+    "s_open_rain|s_built_fog": 0.3658244778447531,
+    "s_open_rain|s_built_hfog": 0.2862865443487807,
+    "s_open_rain|s_built_hrain": 0.49810201043188757,
+    "s_open_rain|s_built_overcast": 0.5151404254170234,
+    "s_open_rain|s_built_rain": 0.5464218874539383,
+    "s_open_rain|s_open_fair": 0.5631541912912371,
+    "s_open_rain|s_open_fog": 0.4399793574212179,
+    "s_open_rain|s_open_hfog": 0.33644992001685625,
+    "s_open_rain|s_open_hrain": 0.5215684964272059,
+    "s_open_rain|s_open_overcast": 0.6237369141687701,
+    "s_open_rain|s_open_rain": 0.6210659176325578
+  },
+  "warm_seed": 101
+}

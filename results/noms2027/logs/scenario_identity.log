@@ -1,0 +1,18 @@
+START 2026-10-23T11:24:31-03:00
+== prepare identity
+SAME traces.parquet
+SAME visits.parquet
+SAME cohort.json
+SAME rsus_nominal.json
+SAME rsus_sparse.json
+SAME contacts_nominal.parquet
+SAME contacts_sparse.parquet
+report written
+== analysis identity
+SAME artifacts/vehicular/corrected_analysis.json 
+SAME artifacts/vehicular/shift_analysis.json 
+== replay identity
+821e293180e3223c
+821e293180e3223c
+server_hashes equal: True | log equal: True
+ALL DONE 2026-10-23T11:56:22-03:00

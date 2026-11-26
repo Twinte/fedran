@@ -10,7 +10,6 @@ Single place to resume this study. VEDRA's own status stays in `fedran/docs/STAT
 | Outputs | `fedran_work3/artifacts/work3/` (real directory) |
 | VEDRA data | `fedran_work3/artifacts/vehicular` → symlink to `fedran/artifacts/vehicular`, read only. The `inputs` and `warm` links inside `artifacts/work3/vedra_shared*` point there |
 | Local folder (this one) | `docs/` = plan; `src/` = mirror of edited files; `helpers/` = `gxw.sh` (run a local script on galactus in fedran_work3), `push.sh` / `pull.sh` (mirror ↔ galactus) |
-| How to call the helpers | From Git Bash: `MSYS_NO_PATHCONV=1 wsl bash -lc "cd .../work3_drift_discrimination/helpers && bash gxw.sh <script>"`. If SSH fails, re-add the key in WSL (`ssh-add`) |
 | Plan | `docs/work3_drift_discrimination_plan.md` (draft; advisors agreed with the reframing 2026-10-09) |
 | FedAlert reference code | github.com/Twinte/FedAlert (`core/fedalert.py`) |
 
